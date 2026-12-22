@@ -152,6 +152,28 @@ textarea:focus-visible{outline:none}
 .viewer .bar{position:relative;z-index:1;background:linear-gradient(rgba(0,0,0,.6),transparent)}
 .viewer .bar h1{text-align:center;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
 
+.playall{margin-bottom:12px}
+.player{background:#000;color:#fff;overflow:hidden}
+.slide{position:absolute;inset:0;overflow:hidden;background:#000}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.slide img.haze{object-fit:cover;filter:blur(28px) brightness(.45);transform:scale(1.2)}
+.player .tap{position:absolute;inset:0;width:100%;height:100%}
+.player .tap:focus-visible{outline-color:#fff;outline-offset:-6px}
+.hud{transition:opacity .3s}
+.player.quiet .hud{opacity:0;pointer-events:none}
+.player .bar{position:relative;background:linear-gradient(rgba(0,0,0,.65),transparent)}
+.player .bar h1{text-align:center;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.ctl{position:absolute;left:0;right:0;bottom:0;padding:50px 20px calc(var(--sb) + 18px);background:linear-gradient(transparent,rgba(0,0,0,.8));pointer-events:none}
+.ctl>*{pointer-events:auto;max-width:460px;margin-inline:auto}
+.track{height:5px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}
+.track i{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+.btns{display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 0}
+.btns .big{width:72px;height:72px;background:#fff;color:#111}
+.btns .big svg{width:32px;height:32px}
+.btns [aria-pressed=false]{opacity:.55}
+.player .seg{background:rgba(255,255,255,.16)}
+.player .seg [aria-pressed=true]{background:#fff!important;color:#111}
+
 .sec{margin:20px auto 0}
 .sec>h2{font:600 15px/1.3 var(--round);color:var(--ink-2);padding:0 12px 8px}
 .sec .list{padding:14px}
@@ -227,6 +249,9 @@ const ICONS = {
   share: '<path d="M12 15V4M8 7.5L12 3.5l4 4M6 12v8h12v-8"/>',
   out: '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>', into: '<path d="M12 15V4M8 8l4-4 4 4M5 20h14"/>',
   key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4"/>', del: '<path d="M9 5h11v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>', pause: '<path d="M9 5.500v13M15 5.500v13"/>',
+  prev: '<path d="M18 6l-8 6 8 6zM6 6v12"/>', next: '<path d="M6 6l8 6-8 6zM18 6v12"/>',
+  loop: '<path d="M5 11V9.500A3.500 3.500 0 0 1 8.500 6H19M16 3l3 3-3 3M19 13v1.500a3.500 3.500 0 0 1-3.500 3.500H5M8 21l-3-3 3-3"/>',
   img: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M4 17l5-5 4 4 2.500-2.500L20 17"/>'
 };
 function ic(name, cls) {
@@ -419,6 +444,8 @@ function lock() {
   epoch++;
   const s = S;
   if (s) {
+    const v = stack[stack.length - 1];
+    if (v && v.stop) v.stop();
     if (s.flush) s.flush();          // offene Notiz noch wegschreiben
     S = null;
     enqueue(() => { s.key = null; s.items.clear(); });
@@ -917,13 +944,15 @@ async function addPhotos(s, files, tally = { ok: 0, unreadable: 0, failed: 0, fu
 const thumb = (s, p) => h('button', { 'aria-label': 'Foto vom ' + when(p.at), onclick: () => push(viewerView(s, p.id)) }, h('img', { src: urlOf(s, p), alt: '', draggable: 'false' }));
 function photosView(s) {
   const out = h('div');
+  const all = h('button', { class: 'btn main playall', onclick: () => push(playerView(s)) }, ic('play'), 'Als Video abspielen');
   function refresh() {
     const ps = photos(s);
+    all.hidden = !ps.length;
     out.className = ps.length ? 'grid' : '';
     out.replaceChildren(...(ps.length ? ps.map(p => thumb(s, p)) : [h('div', { class: 'blank' }, h('p', {}, 'Noch keine Fotos'), h('button', { class: 'btn main', onclick: () => pick(s, 'photo') }, ic('plus'), 'Fotos hinzufügen'))]));
   }
   refresh();
-  return { refresh, el: h('div', { class: 'page solid' }, page('Fotos', iconBtn('plus', 'Fotos hinzufügen', () => pick(s, 'photo'), 'fill')), h('div', { class: 'scroll' }, out)) };
+  return { refresh, el: h('div', { class: 'page solid' }, page('Fotos', iconBtn('plus', 'Fotos hinzufügen', () => pick(s, 'photo'), 'fill')), h('div', { class: 'scroll' }, all, out)) };
 }
 function viewerView(s, id) {
   const img = h('img', { alt: 'Foto', draggable: 'false' }), pic = h('div', { class: 'pic' }, img), count = h('h1');
@@ -980,7 +1009,114 @@ function viewerView(s, id) {
   });
   show();
   return { leave: () => { turn++; free(); }, el: h('div', { class: 'page viewer' }, pic, h('div', { class: 'bar' }, iconBtn('back', 'Zurück', pop), count,
+    iconBtn('play', 'Ab hier als Video abspielen', () => push(playerView(s, list[at].id))),
     iconBtn('share', 'Foto teilen oder sichern', () => blob && handOut(blob, `Foto-${list[at].id.slice(0, 6)}.${(blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/\W.*/, '')}`)), iconBtn('trash', 'Foto löschen', remove))) };
+}
+/* Spielt die Fotos vom ältesten zum neuesten wie ein Video ab. Es sind immer nur wenige Bilder entschlüsselt. */
+const TEMPO = [['2500', 'Schnell'], ['4500', 'Normal'], ['8000', 'Langsam']];
+function playerView(s, startId) {
+  const list = photos(s).reverse(), bad = new Set();
+  let i = Math.max(0, list.findIndex(p => p.id === startId)), dur = Number(look(s).tempo) || 4500;
+  let playing = true, ended = false, busy = false, stopped = false, loop = false;
+  let elapsed = 0, last = 0, turn = 0, cur = null, ahead = null, hideTimer = 0, wake = null;
+  const show = h('div'), count = h('h1'), fill = h('i');
+  const main = iconBtn('pause', 'Pause', () => toggle(), 'big');
+  const rep = iconBtn('loop', 'Wiederholen', () => { loop = !loop; rep.setAttribute('aria-pressed', String(loop)); awake(); });
+  rep.setAttribute('aria-pressed', 'false');
+  const seg = h('div', { class: 'seg' }, TEMPO.map(([ms, name]) => h('button', {
+    'aria-pressed': String(Number(ms) === dur), onclick(e) {
+      elapsed = elapsed / dur * ms; dur = Number(ms);
+      [...seg.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+      put(s, { ...look(s), tempo: ms }).catch(() => {}); awake();
+    }
+  }, name)));
+  const el = h('div', { class: 'page player' }, show,
+    h('button', { class: 'tap', 'aria-label': 'Bedienung ein- oder ausblenden', onclick: () => el.classList.contains('quiet') ? awake() : playing && el.classList.add('quiet') }),
+    h('div', { class: 'bar hud' }, iconBtn('back', 'Zurück', pop), count, h('span', { class: 'ib' })),
+    h('div', { class: 'ctl hud' }, h('div', { class: 'track' }, fill),
+      h('div', { class: 'btns' }, h('span', { class: 'ib' }), iconBtn('prev', 'Vorheriges Foto', () => step(-1)), main, iconBtn('next', 'Nächstes Foto', () => step(1)), rep), seg));
+
+  function awake() {                          // Bedienung zeigen und beim Abspielen wieder ausblenden
+    el.classList.remove('quiet'); clearTimeout(hideTimer);
+    if (playing) hideTimer = setTimeout(() => playing && el.classList.add('quiet'), 2800);
+  }
+  async function keepScreenOn(on) {           // sonst sperrt sich das iPhone mitten im Abspielen
+    try {
+      if (!on) { const w = wake; wake = null; if (w) await w.release(); return; }
+      if (wake || !navigator.wakeLock) return;
+      const w = await navigator.wakeLock.request('screen');
+      if (stopped || !playing || wake) w.release(); else wake = w;
+    } catch {}
+  }
+  function setPlaying(on) {
+    playing = on;
+    main.replaceChildren(ic(on ? 'pause' : 'play')); main.setAttribute('aria-label', on ? 'Pause' : 'Abspielen');
+    if (cur && cur.move) on ? cur.move.play() : cur.move.pause();
+    keepScreenOn(on); awake();
+  }
+  function toggle() {
+    const again = ended; ended = false;
+    setPlaying(!playing);
+    if (again) go(0);
+  }
+  function step(d) {
+    ended = false; awake();
+    go((i + d + list.length) % list.length);
+  }
+  const free = x => { if (x) { URL.revokeObjectURL(x.url); s.urls.delete(x.url); x.el.remove(); } };
+  async function load(k) {
+    let url = null;
+    try {
+      await queue;
+      const f = await fetchItem(s, list[k].id + 'f');
+      if (stopped || S !== s) return null;
+      url = URL.createObjectURL(new Blob([f.bytes], { type: f.mime || 'image/jpeg' })); s.urls.add(url);
+      const img = h('img', { src: url, alt: '' });
+      await img.decode();
+      return { k, url, img, el: h('div', { class: 'slide' }, h('img', { class: 'haze', src: urlOf(s, list[k]), alt: '' }), img) };
+    } catch (e) { if (url) { URL.revokeObjectURL(url); s.urls.delete(url); } return null; }
+  }
+  const dropAhead = () => { if (ahead) { ahead.job.then(free); ahead = null; } };
+  async function go(k) {
+    const my = ++turn; busy = true; elapsed = 0; i = k;
+    count.textContent = `${k + 1} von ${list.length}`;
+    let job;
+    if (ahead && ahead.k === k) { job = ahead.job; ahead = null; } else { dropAhead(); job = load(k); }
+    const next = await job;
+    if (stopped || my !== turn || S !== s) return free(next);
+    if (!next) {
+      bad.add(k);
+      if (bad.size < list.length) return go((k + 1) % list.length);
+      pop(); return notice('Abspielen nicht möglich', 'Die Fotos konnten nicht geladen werden.');
+    }
+    const old = cur; cur = next;
+    show.append(next.el);
+    if (!calm.matches) {
+      next.move = next.img.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.09)' }], { duration: dur + 1500, fill: 'forwards' });
+      if (!playing) next.move.pause();
+    }
+    const a = anim(next.el, [{ opacity: 0 }, { opacity: 1 }], old ? 800 : 300);
+    a.onfinish = () => free(old);
+    busy = false;
+    const n = (k + 1) % list.length;
+    if (list.length > 1 && !bad.has(n)) ahead = { k: n, job: load(n) };
+  }
+  function tick(now) {
+    if (stopped || S !== s) return;
+    const dt = Math.min(250, now - (last || now)); last = now;
+    if (playing && !busy) {
+      elapsed += dt;
+      if (elapsed >= dur) {
+        if (i < list.length - 1) go(i + 1);
+        else if (!loop) { elapsed = dur; ended = true; setPlaying(false); }
+        else if (list.length > 1) go(0); else elapsed = 0;
+      }
+    }
+    fill.style.transform = `scaleX(${(i + Math.min(1, elapsed / dur)) / list.length})`;
+    requestAnimationFrame(tick);
+  }
+  go(i); keepScreenOn(true); awake(); requestAnimationFrame(tick);
+  return { el, stop() { stopped = true; clearTimeout(hideTimer); keepScreenOn(false); }, leave() { stopped = true; turn++; clearTimeout(hideTimer); keepScreenOn(false); dropAhead(); const c = cur; cur = null; setTimeout(() => free(c), 400); } };
 }
 async function handOut(blob, name) {
   const file = new File([blob], name, { type: blob.type });
