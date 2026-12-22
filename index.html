@@ -5,7 +5,7 @@
 <title>Ablage</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Die Seite darf keine Verbindungen aufbauen. Nur Icon, Manifest und Service Worker kommen von der eigenen Adresse. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="format-detection" content="telephone=no">
@@ -165,6 +165,11 @@ span.ib{visibility:hidden}
 .blank .btn{width:auto;padding:0 28px}
 .editor{flex:1;width:100%;max-width:680px;margin:0 auto;border:0;outline:0;resize:none;background:none;padding:10px 22px calc(var(--sb) + 24px);font-size:18px;line-height:1.5}
 
+.len{position:absolute;left:7px;bottom:7px;display:flex;align-items:center;gap:3px;padding:3px 9px 3px 6px;border-radius:12px;background:rgba(0,0,0,.58);color:#fff;font-size:12px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.len svg{width:12px;height:12px;fill:currentColor}
+.clip{position:absolute;inset:calc(var(--st) + 66px) 0 calc(var(--sb) + 14px);width:100%;height:calc(100% - var(--st) - var(--sb) - 80px);object-fit:contain;background:#000}
+.slide video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.wait{position:absolute;left:0;right:0;top:50%;text-align:center;font-weight:600;color:#fff;text-shadow:0 1px 6px #000;pointer-events:none}
 /* Foto auf einen Ordner ziehen */
 .ghost{position:absolute;left:0;top:0;width:104px;height:104px;margin:-86px 0 0 -52px;pointer-events:none!important;z-index:3}
 .ghost img{width:100%;height:100%;object-fit:cover;border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.38),0 0 0 3px #fff;display:block}
@@ -279,7 +284,7 @@ span.ib{visibility:hidden}
 <div id="lock"><div class="note-screen late"><h1>Das ist nur eine Vorschau</h1><p>Hier kann die App nicht laufen. Sie muss im Internet unter einer Adresse mit https:// liegen. Öffne diese Adresse in Safari und tippe dort auf „Teilen“ und „Zum Home-Bildschirm“.</p></div></div>
 <div id="over"></div>
 <!-- Bleiben fest im Dokument, damit eine Auswahl auch eine Sperre übersteht -->
-<input type="file" id="pickImg" accept="image/*" multiple hidden>
+<input type="file" id="pickImg" accept="image/*,video/*" multiple hidden>
 <input type="file" id="pickFile" hidden>
 
 <script>
@@ -314,6 +319,7 @@ const ICONS = {
   key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4"/>', del: '<path d="M9 5h11v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/>',
   play: '<path d="M8 5l11 7-11 7z"/>', pause: '<path d="M9 5.500v13M15 5.500v13"/>',
   prev: '<path d="M18 6l-8 6 8 6zM6 6v12"/>', next: '<path d="M6 6l8 6-8 6zM18 6v12"/>',
+  sound: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', mute: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 10l4.500 4.500M20.500 10L16 14.500"/>',
   loop: '<path d="M5 11V9.500A3.500 3.500 0 0 1 8.500 6H19M16 3l3 3-3 3M19 13v1.500a3.500 3.500 0 0 1-3.500 3.500H5M8 21l-3-3 3-3"/>',
   note: '<path d="M7 4h10a2.500 2.500 0 0 1 2.500 2.500v11A2.500 2.500 0 0 1 17 20H7a2.500 2.500 0 0 1-2.500-2.500v-11A2.500 2.500 0 0 1 7 4zM8.500 9h7M8.500 12.500h7M8.500 16h4"/>',
   pics: '<rect x="3.500" y="5" width="17" height="14" rx="3.500"/><circle cx="8.500" cy="9.800" r="1.600"/><path d="M4 17l5-4.500 3.500 3 3.500-4 4.500 4.500"/>',
@@ -434,7 +440,7 @@ function unpack(u) {
   if (u.length > 4 + n) item.bytes = u.slice(4 + n);
   return item;
 }
-const heavy = item => item.t === 'full' ? 1 : 0;
+const heavy = item => item.t === 'full' || item.t === 'part' ? 1 : 0;
 async function seal(key, slot, item, packed = pack(item)) {
   return { s: slot, id: item.id, h: heavy(item), ...await enc(key, packed, slot + ':' + item.id) };
 }
@@ -443,6 +449,11 @@ const unseal = async (key, r) => unpack(await dec(key, r, r.s + ':' + r.id));
 // Bittet den Browser, die Daten nicht von sich aus zu löschen
 async function askPersist() {
   try { return await navigator.storage.persisted() || await navigator.storage.persist(); } catch { return false; }
+}
+
+// Freier Platz in Byte oder null: Ältere Safari-Versionen können das nicht beantworten.
+async function freeSpace() {
+  try { const e = await navigator.storage.estimate(); return e.quota > 0 ? e.quota - e.usage : null; } catch { return null; }
 }
 
 /* =====================  Sitzung  ===================== */
@@ -503,7 +514,7 @@ async function openSession(hit, e) {
   anim(lk, [{ opacity: 1 }, { opacity: 0 }], 220).onfinish = () => { if (S) { lk.hidden = true; lk.replaceChildren(); } };
   lk.style.pointerEvents = 'none';
   if (s.broken) toast('Einige Einträge sind beschädigt und fehlen.');
-  askPersist();
+  askPersist(); sweepParts(s);
   const mine = waiting.filter(w => w.slot === s.slot);
   waiting = waiting.filter(w => w.slot !== s.slot);
   mine.forEach(receive);
@@ -514,8 +525,8 @@ function lock() {
   epoch++;
   const s = S;
   if (s) {
-    const v = stack[stack.length - 1];
-    if (v && v.stop) v.stop();
+    stack.forEach(v => v.stop && v.stop());
+    document.querySelectorAll('video').forEach(silence);     // sonst liefe der Ton nach dem Sperren weiter
     if (s.flush) s.flush();          // offene Notiz noch wegschreiben
     S = null;
     enqueue(() => { s.key = null; s.items.clear(); });
@@ -972,11 +983,102 @@ function noteView(s, note) {
   return { el: h('div', { class: 'page solid' }, page('', iconBtn('trash', 'Notiz löschen', remove)), ta), leave() { save(); s.flush = null; ta.blur(); } };
 }
 
+/* =====================  Videos  =====================
+   Ein Video ist ein Eintrag wie ein Foto (mit v: true) und liegt in verschlüsselten Stücken in der Datenbank.
+   So ist nie das ganze Video auf einmal zu ver- oder entschlüsseln. */
+const PART = 4 * 1024 * 1024, MAX_VIDEO = 500e6;
+const partId = (id, i) => `${id}v${String(i).padStart(4, '0')}`;
+const bigIds = p => p.v ? Array.from({ length: p.n }, (_, i) => partId(p.id, i)) : [p.id + 'f'];
+const isVideo = f => /^video\//.test(f.type) || (!f.type && /\.(mov|mp4|m4v|webm)$/i.test(f.name || ''));
+const clock = sec => { sec = Math.max(0, Math.round(sec || 0)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+function silence(v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} }
+function videoEl(extra) {
+  const v = h('video', { playsinline: true, 'webkit-playsinline': true, disablepictureinpicture: true, disableremoteplayback: true, controlslist: 'nodownload noremoteplayback', preload: 'auto', ...extra });
+  return v;
+}
+const until = (el, ok, ms) => new Promise((res, rej) => {
+  const t = setTimeout(() => rej(new Error('Video lädt zu lange')), ms);
+  el.addEventListener(ok, () => { clearTimeout(t); res(); }, { once: true });
+  el.addEventListener('error', () => { clearTimeout(t); rej(new Error('Video nicht lesbar')); }, { once: true });
+});
+// Öffnet ein Video unsichtbar. Gibt Länge und auf Wunsch ein Vorschaubild zurück.
+async function inspect(blob, poster) {
+  const url = URL.createObjectURL(blob), v = videoEl({ muted: true });
+  v.muted = true;
+  try {
+    const meta = until(v, 'loadedmetadata', 20000);
+    v.src = url; v.load(); await meta;
+    if (!v.videoWidth) throw new Error('Keine Bildspur');
+    const out = { dur: isFinite(v.duration) ? v.duration : 0 };
+    if (poster) {
+      const c = document.createElement('canvas'), x = c.getContext('2d'), n = c.width = c.height = 360;
+      x.fillStyle = '#20242e'; x.fillRect(0, 0, n, n);
+      try {
+        const run = v.play();                                         // Safari zeigt sonst kein Bild
+        if (run) await Promise.race([run.catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+        v.pause();
+        const there = until(v, 'seeked', 6000);
+        v.currentTime = Math.min(1, out.dur / 3 || .1); await there;
+        const side = Math.min(v.videoWidth, v.videoHeight);
+        x.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, n, n);
+      } catch (e) { console.warn(e); }                                // ohne Vorschaubild geht es auch
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
+      out.bytes = new Uint8Array(await b.arrayBuffer());
+    }
+    return out;
+  } finally { silence(v); URL.revokeObjectURL(url); }
+}
+async function openVideo(s, p, alive = () => true) {
+  await queue;
+  const parts = [];
+  for (const id of bigIds(p)) {
+    if (S !== s || !alive()) return null;
+    parts.push(new Blob([(await fetchItem(s, id)).bytes]));
+  }
+  return new Blob(parts, { type: p.mime });
+}
+/* Schreibt Stück für Stück, liest alles zurück, vergleicht es mit dem Original und öffnet das Ergebnis.
+   Der sichtbare Eintrag kommt zuletzt: Ein halbes Video taucht so nie auf. */
+function storeVideo(s, light, file, progress) {
+  return enqueue(async () => {
+    const ids = bigIds(light), piece = async i => new Uint8Array(await file.slice(i * PART, (i + 1) * PART).arrayBuffer());
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        const rec = await seal(s.key, s.slot, { id: ids[i], t: 'part', bytes: await piece(i) });
+        await tx('readwrite', st => { st.put(rec); });
+        progress((i + 1) / ids.length * 60);
+      }
+      const copy = [];
+      for (let i = 0; i < ids.length; i++) {
+        const b = (await fetchItem(s, ids[i])).bytes;
+        if (!sameBytes(b, await piece(i))) throw new Error('Kopie stimmt nicht überein');
+        copy.push(new Blob([b])); progress(60 + (i + 1) / ids.length * 38);
+      }
+      await inspect(new Blob(copy, { type: light.mime }));
+      const rec = await seal(s.key, s.slot, light);
+      await tx('readwrite', st => { st.put(rec); });
+      if (!sameBytes((await fetchItem(s, light.id)).bytes, light.bytes)) throw new Error('Kopie stimmt nicht überein');
+    } catch (e) {
+      await tx('readwrite', st => { [light.id, ...ids].forEach(id => st.delete([s.slot, id])); }).catch(() => {});
+      throw e;
+    }
+  });
+}
+// Entfernt Stücke von Videos, deren Speichern unterbrochen wurde (App beendet). Sichtbare Videos sind nie betroffen.
+function sweepParts(s) {
+  enqueue(async () => {
+    const keys = async k => (await tx('readonly', st => st.index('sh').getAllKeys([s.slot, k]))).map(x => x[1]);
+    const known = new Set(await keys(0)), lost = (await keys(1)).filter(id => /v\d{4}$/.test(id) && !known.has(id.slice(0, -5)));
+    if (lost.length) await tx('readwrite', st => { lost.forEach(id => st.delete([s.slot, id])); });
+  }).catch(e => console.warn(e));
+}
+
 /* =====================  Fotos  ===================== */
 function pick(s, kind, folder) {
   picking = { slot: s.slot, kind, folder };
   const inp = kind === 'backup' ? $('pickFile') : $('pickImg');
   inp.multiple = kind === 'photo';
+  if (kind !== 'backup') inp.accept = kind === 'photo' ? 'image/*,video/*' : 'image/*';
   inp.value = '';
   inp.click();
 }
@@ -1037,19 +1139,30 @@ function storePhoto(s, light, full) {
     }
   });
 }
-async function addPhotos(s, files, tally = { ok: 0, unreadable: 0, failed: 0, full: 0 }, folder = null) {
+async function addPhotos(s, files, tally = { ok: 0, videos: 0, unreadable: 0, failed: 0, full: 0, big: 0 }, folder = null) {
   const later = rest => park({ slot: s.slot, kind: 'photo', files: rest, tally, folder });
   for (let i = 0; i < files.length; i++) {
-    toast(files.length > 1 ? `Foto ${i + 1} von ${files.length} wird gesichert …` : 'Foto wird gesichert …', true);
-    const file = files[i];
-    let bytes = null, small = null;
-    try { bytes = new Uint8Array(await file.arrayBuffer()); small = await shrink(await loadImage(file), 360, true); } catch (e) { console.warn(e); }
+    toast(files.length > 1 ? `${i + 1} von ${files.length} wird gesichert …` : 'Wird gesichert …', true);
+    const file = files[i], video = isVideo(file);
+    let bytes = null, small = null, clip = null;
+    if (video) {
+      if (file.size > MAX_VIDEO) { tally.big++; continue; }
+      try { clip = await inspect(file, true); bytes = small = clip.bytes; } catch (e) { console.warn(e); }
+    } else try { bytes = new Uint8Array(await file.arrayBuffer()); small = await shrink(await loadImage(file), 360, true); } catch (e) { console.warn(e); }
     if (S !== s) return later(files.slice(i));
     if (!bytes || !small) { tally.unreadable++; continue; }
     const id = uid(), at = Date.now(), light = { id, t: 'photo', at, up: at, bytes: small };
     if (folder) light.f = folder;
+    if (video) Object.assign(light, { v: true, n: Math.ceil(file.size / PART), size: file.size, dur: clip.dur, mime: file.type || 'video/mp4' });
+    const room = video && await freeSpace();
+    if (S !== s) return later(files.slice(i));
     const mime = /^image\//.test(file.type) ? file.type : 'image/jpeg';
-    try { await storePhoto(s, light, { id: id + 'f', t: 'full', mime, bytes }); tally.ok++; }
+    try {
+      if (room !== null && room !== false && room < file.size * 1.05) throw new DOMException('Zu wenig Platz', 'QuotaExceededError');
+      if (video) { await storeVideo(s, light, file, p => { if (S === s) toast(`Video${files.length > 1 ? ` (${i + 1} von ${files.length})` : ''} wird gesichert … ${Math.round(p)} %`, true); }); tally.videos++; }
+      else await storePhoto(s, light, { id: id + 'f', t: 'full', mime, bytes });
+      tally.ok++;
+    }
     catch (e) {
       console.warn(e);
       if (isFull(e)) { tally.full += files.length - i; files = []; } else tally.failed++;
@@ -1061,14 +1174,15 @@ async function addPhotos(s, files, tally = { ok: 0, unreadable: 0, failed: 0, fu
     const top = stack[stack.length - 1];
     if (top.refresh) top.refresh();
   }
-  const { ok, unreadable, failed, full } = tally, lost = unreadable + failed + full;
-  if (!lost) return toast(ok === 1 ? 'Foto gespeichert' : `${ok} Fotos gespeichert`);
-  notice(ok ? 'Nicht alle Fotos wurden gespeichert' : 'Nichts gespeichert',
+  const { ok, videos, unreadable, failed, full, big } = tally, lost = unreadable + failed + full + big;
+  if (!lost) return toast(`${ok === 1 ? '' : ok + ' '}${!videos ? (ok === 1 ? 'Foto' : 'Fotos') : videos === ok ? (ok === 1 ? 'Video' : 'Videos') : 'Fotos und Videos'} gespeichert`);
+  notice(ok ? 'Nicht alles wurde gespeichert' : 'Nichts gespeichert',
     `Gespeichert: ${ok}. Nicht gespeichert: ${lost}.`,
     full && 'Der Speicher ist voll. Schaffe Platz auf dem iPhone und versuche es noch einmal.',
-    unreadable && `Nicht als Bild lesbar: ${unreadable}.`,
+    big && `Zu groß, höchstens 500 MB pro Video: ${big}.`,
+    unreadable && `Nicht lesbar: ${unreadable}.`,
     failed && `Bei der Kontrolle nach dem Speichern fehlgeschlagen: ${failed}.`,
-    'Lösche die Originale dieser Bilder nicht.');
+    'Lösche die Originale davon nicht.');
 }
 
 /* Ordner sind eigene Einträge, ein Foto merkt sich nur die Kennung seines Ordners (f). */
@@ -1076,7 +1190,11 @@ const folders = s => all(s, 'folder').sort((a, b) => a.name.localeCompare(b.name
 const folderOf = (s, p) => { const f = p.f && s.items.get(p.f); return f && f.t === 'folder' ? f.id : null; };
 // where: undefined = alle Fotos, null = ohne Ordner, sonst Kennung des Ordners
 const photosIn = (s, where) => where === undefined ? photos(s) : photos(s).filter(p => folderOf(s, p) === where);
-const countText = n => n === 1 ? '1 Foto' : `${n} Fotos`;
+const countText = list => {
+  const v = list.filter(p => p.v).length, f = list.length - v, a = f === 1 ? '1 Foto' : `${f} Fotos`, b = v === 1 ? '1 Video' : `${v} Videos`;
+  return !v ? a : f ? `${a}, ${b}` : b;
+};
+const itemsOf = (s, ids) => ids.map(id => s.items.get(id)).filter(Boolean);
 function movePhotos(s, ids, folder) {
   const items = ids.map(id => s.items.get(id)).filter(Boolean).map(p => {
     const n = { ...p, up: Date.now() };
@@ -1085,7 +1203,7 @@ function movePhotos(s, ids, folder) {
   });
   return put(s, ...items);
 }
-function removePhotos(s, ids) { return drop(s, ...ids.flatMap(id => [id, id + 'f'])); }
+function removePhotos(s, ids) { return drop(s, ...itemsOf(s, ids).flatMap(p => [p.id, ...bigIds(p)])); }
 function folderSheet(s, folder, done) {
   const name = h('input', { type: 'text', maxlength: 40, autocomplete: 'off', placeholder: 'Zum Beispiel Urlaub', value: folder ? folder.name : '' });
   const err = h('p', { class: 'err', role: 'alert' });
@@ -1106,7 +1224,7 @@ const act = (icon, title, sub, fn, color = 'var(--accent)', cls = '') =>
 async function moveTo(s, ids, folder, done) {
   try { await movePhotos(s, ids, folder); } catch { return; }
   if (S !== s) return;
-  toast(`${countText(ids.length)} ${folder ? `nach „${s.items.get(folder).name}“ verschoben` : 'aus dem Ordner genommen'}`); done();
+  toast(`${countText(itemsOf(s, ids))} ${folder ? `nach „${s.items.get(folder).name}“ verschoben` : 'aus dem Ordner genommen'}`); done();
 }
 /* Gedrückt halten hebt ein Foto an. Wer sich vorher bewegt, scrollt ganz normal. */
 let drag = null;
@@ -1177,8 +1295,8 @@ function moveSheet(s, ids, done) {
   const only = now.size === 1 ? [...now][0] : undefined;         // aktueller Ordner ist kein sinnvolles Ziel
   const go = f => moveTo(s, ids, f, done);
   const list = folders(s).filter(f => f.id !== only);
-  const sh = sheet(`${countText(ids.length)} verschieben`,
-    h('div', { class: 'list acts' }, list.map(f => act('folder', f.name, countText(photosIn(s, f.id).length), () => { sh.close(); go(f.id); })),
+  const sh = sheet(`${countText(itemsOf(s, ids))} verschieben`,
+    h('div', { class: 'list acts' }, list.map(f => act('folder', f.name, countText(photosIn(s, f.id)), () => { sh.close(); go(f.id); })),
       only !== null && act('pics', 'Aus dem Ordner nehmen', '', () => { sh.close(); go(null); }, '#6b7690'),
       act('plus', 'Neuer Ordner', '', () => { sh.close(); folderSheet(s, null, go); }, '#0fa38f')),
     h('button', { class: 'btn', onclick: () => sh.close() }, 'Abbrechen'));
@@ -1187,13 +1305,13 @@ function folderMenu(s, id, refresh) {
   const f = s.items.get(id), ids = photosIn(s, id).map(p => p.id);
   const sh = sheet(f.name, h('div', { class: 'list acts' },
     act('pen', 'Umbenennen', '', () => { sh.close(); folderSheet(s, f, refresh); }),
-    act('folder', 'Ordner auflösen', 'Die Fotos bleiben erhalten', () => {
+    act('folder', 'Ordner auflösen', 'Fotos und Videos bleiben erhalten', () => {
       sh.close(); movePhotos(s, ids, null).then(() => drop(s, id)).then(() => { if (S === s) { pop(); toast('Ordner aufgelöst'); } }).catch(() => {});
     }, '#6b7690'),
-    act('trash', ids.length ? 'Ordner mit Fotos löschen' : 'Ordner löschen', '', () => {
+    act('trash', ids.length ? 'Ordner mit Inhalt löschen' : 'Ordner löschen', '', () => {
       sh.close();
-      ask('Ordner löschen?', ids.length ? `${countText(ids.length)} in „${f.name}“ ${ids.length === 1 ? 'wird' : 'werden'} endgültig gelöscht.` : 'Der Ordner ist leer.', 'Löschen', () => {
-        drop(s, id, ...ids.flatMap(x => [x, x + 'f'])).then(() => { if (S === s) { pop(); toast('Ordner gelöscht'); } }).catch(() => {});
+      ask('Ordner löschen?', ids.length ? `${countText(itemsOf(s, ids))} in „${f.name}“ ${ids.length === 1 ? 'wird' : 'werden'} endgültig gelöscht.` : 'Der Ordner ist leer.', 'Löschen', () => {
+        drop(s, id, ...itemsOf(s, ids).flatMap(p => [p.id, ...bigIds(p)])).then(() => { if (S === s) { pop(); toast('Ordner gelöscht'); } }).catch(() => {});
       });
     }, '#d8352c', 'red')),
     h('button', { class: 'btn', onclick: () => sh.close() }, 'Abbrechen'));
@@ -1204,11 +1322,11 @@ function photosView(s, where) {
   let chosen = null;                                   // Menge der ausgewählten Fotos oder null
   const choose = h('button', { class: 'ib pill', onclick: () => { chosen = chosen ? null : new Set(); refresh(); } });
   const more = where && iconBtn('more', 'Ordner bearbeiten', () => folderMenu(s, where, refresh));
-  const plus = iconBtn('plus', 'Fotos hinzufügen', () => pick(s, 'photo', where), 'fill');
+  const plus = iconBtn('plus', 'Fotos und Videos hinzufügen', () => pick(s, 'photo', where), 'fill');
   const head = page('Fotos', choose, more, plus), title = head.querySelector('h1');
   const mv = h('button', { class: 'btn main', onclick: () => moveSheet(s, [...chosen], () => { chosen = null; refresh(); }) }, ic('move'), 'Verschieben');
   const rm = h('button', {
-    class: 'btn red', onclick: () => ask(`${countText(chosen.size)} löschen?`, 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => { removePhotos(s, [...chosen]).catch(() => {}); chosen = null; refresh(); })
+    class: 'btn red', onclick: () => ask(`${countText(itemsOf(s, [...chosen]))} löschen?`, 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => { removePhotos(s, [...chosen]).catch(() => {}); chosen = null; refresh(); })
   }, ic('trash'), 'Löschen');
   const bar = h('div', { class: 'pickbar' }, mv, rm);
   const el = h('div', { class: 'page solid' }, head, body, bar);
@@ -1218,13 +1336,13 @@ function photosView(s, where) {
   }
   function tile(p) {
     const b = h('button', {
-      'aria-label': 'Foto vom ' + when(p.at), 'aria-pressed': chosen ? String(chosen.has(p.id)) : null, onclick() {
+      'aria-label': (p.v ? 'Video vom ' : 'Foto vom ') + when(p.at), 'aria-pressed': chosen ? String(chosen.has(p.id)) : null, onclick() {
         if (drag || Date.now() - dragged < 350) return;      // Loslassen nach dem Ziehen ist kein Tippen
         if (!chosen) return push(viewerView(s, p.id, where));
         chosen.has(p.id) ? chosen.delete(p.id) : chosen.add(p.id);
         b.setAttribute('aria-pressed', String(chosen.has(p.id))); paint();
       }
-    }, h('img', { src: urlOf(s, p), alt: '', draggable: 'false' }));
+    }, h('img', { src: urlOf(s, p), alt: '', draggable: 'false' }), p.v && h('span', { class: 'len' }, ic('play'), clock(p.dur)));
     holdToDrag(b, (x, y, pointer) => {
       const ids = chosen && chosen.has(p.id) ? [...chosen] : [p.id], done = () => { chosen = null; refresh(); };
       startDrag({
@@ -1241,7 +1359,7 @@ function photosView(s, where) {
     const ps = photosIn(s, f.id), top = ps.slice(0, ps.length < 4 ? 1 : 4);
     return h('button', { class: 'folder', 'data-drop': f.id, onclick: () => chosen ? toast('Zieh die Fotos hierher oder tippe auf „Verschieben“') : push(photosView(s, f.id)) },
       h('i', { class: ps.length ? (top.length === 1 ? 'one' : '') : 'none' }, ps.length ? top.map(p => h('img', { src: urlOf(s, p), alt: '', draggable: 'false' })) : ic('folder')),
-      h('b', {}, f.name), h('span', {}, countText(ps.length)));
+      h('b', {}, f.name), h('span', {}, countText(ps)));
   }
   function refresh() {
     if (drag) { missed = true; return; }                // die Kachel unter dem Finger darf nicht verschwinden
@@ -1255,10 +1373,10 @@ function photosView(s, where) {
     if (total && !chosen) kids.push(h('button', { class: 'btn main playall', onclick: () => push(playerView(s, null, where || undefined)) }, ic('play'), fs.length ? 'Alle als Video abspielen' : 'Als Video abspielen'));
     if (!where && total + fs.length) kids.push(h('h2', { class: 'sub' }, 'Ordner'), h('div', { class: 'folders' }, fs.map(folderTile),
       !chosen && plain('plus', 'Neuer Ordner', { 'data-drop': 'new', onclick: () => folderSheet(s, null, refresh) })));
-    if (ps.length) { if (!chosen || !where) kids.push(h('h2', { class: 'sub' }, fs.length ? 'Ohne Ordner' : where ? countText(ps.length) : 'Alle Fotos')); kids.push(h('div', { class: 'grid' + (chosen ? ' choose' : '') }, ps.map(tile))); }
+    if (ps.length) { if (!chosen || !where) kids.push(h('h2', { class: 'sub' }, fs.length ? 'Ohne Ordner' : where ? countText(ps) : ps.some(p => p.v) ? 'Alle Fotos und Videos' : 'Alle Fotos')); kids.push(h('div', { class: 'grid' + (chosen ? ' choose' : '') }, ps.map(tile))); }
     if (ps.length) kids.push(h('p', { class: 'fine' }, 'Tipp: Halte ein Foto gedrückt und zieh es auf einen Ordner.'));
-    else if (where || !fs.length) kids.push(h('div', { class: 'blank' }, h('p', {}, where ? 'Dieser Ordner ist leer' : 'Noch keine Fotos'),
-      h('button', { class: 'btn main', onclick: () => pick(s, 'photo', where) }, ic('plus'), 'Fotos hinzufügen')));
+    else if (where || !fs.length) kids.push(h('div', { class: 'blank' }, h('p', {}, where ? 'Dieser Ordner ist leer' : 'Noch keine Fotos und Videos'),
+      h('button', { class: 'btn main', onclick: () => pick(s, 'photo', where) }, ic('plus'), 'Fotos und Videos hinzufügen')));
     body.replaceChildren(...kids);
     body.scrollTop = pos;
   }
@@ -1271,11 +1389,36 @@ function viewerView(s, id, where) {
   let z = 1, x = 0, y = 0, start = null, lastTap = 0;
   const pts = new Map();
   const place = smooth => { img.style.transition = smooth ? 'transform .28s cubic-bezier(.2,.8,.2,1)' : 'none'; img.style.transform = `translate(${x}px,${y}px) scale(${z})`; };
-  const free = () => { if (url) { URL.revokeObjectURL(url); s.urls.delete(url); url = null; } };
+  let clip = null;
+  const wait = h('div', { class: 'wait', role: 'status' });
+  const free = () => { if (clip) { silence(clip); clip.remove(); clip = null; } if (url) { URL.revokeObjectURL(url); s.urls.delete(url); url = null; } };
+  // Entsteht schon beim Antippen: Safari erlaubt Ton nur für Videos, die während eines Tippens vorbereitet wurden.
+  const vid = list.some(p => p.v) ? videoEl({ class: 'clip', controls: true, 'aria-label': 'Video' }) : null;
+  if (vid) {
+    vid.load();
+    let tx0 = 0, ty0 = 0;                       // Wischen wechselt auch bei Videos, außer unten auf der Zeitleiste
+    vid.addEventListener('touchstart', e => { const c = e.touches[0]; tx0 = e.touches.length === 1 && c.clientY < vid.getBoundingClientRect().bottom - 100 ? c.clientX : NaN; ty0 = c.clientY; }, { passive: true });
+    vid.addEventListener('touchend', e => { const c = e.changedTouches[0], dx = c.clientX - tx0; if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(c.clientY - ty0)) step(dx < 0 ? 1 : -1); }, { passive: true });
+  }
+  function openClip() {
+    clip = vid; clip.src = url; clip.load();
+    pic.after(clip);
+    const run = clip.play(); if (run) run.catch(() => {});      // sonst startet man mit der Abspieltaste
+  }
   async function show(dir) {
     const p = list[at], my = ++turn;
     count.textContent = `${at + 1} von ${list.length}`;
-    blob = null;
+    blob = null; wait.textContent = '';
+    if (p.v) {
+      free(); img.src = urlOf(s, p); z = 1; x = y = 0; place(); wait.textContent = 'Video wird geöffnet …';
+      let b = null;
+      try { b = await openVideo(s, p, () => my === turn); } catch (e) { console.warn(e); }
+      if (S !== s || my !== turn) return;
+      wait.textContent = b ? '' : 'Video konnte nicht geladen werden';
+      if (!b) return;
+      blob = b; url = URL.createObjectURL(b); s.urls.add(url); img.removeAttribute('src');
+      return openClip();
+    }
     let full;
     try { await queue; full = await fetchItem(s, p.id + 'f'); }
     catch { if (S === s) toast('Foto konnte nicht geladen werden'); full = p; }
@@ -1312,7 +1455,7 @@ function viewerView(s, id, where) {
     place(true);
   };
   pic.addEventListener('pointerup', up); pic.addEventListener('pointercancel', up);
-  const remove = () => ask('Foto löschen?', 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => {
+  const remove = () => ask(list[at].v ? 'Video löschen?' : 'Foto löschen?', 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => {
     removePhotos(s, [list[at].id]).catch(() => {}); again();
   });
   function again() {                          // nach Löschen oder Verschieben zum nächsten Foto
@@ -1321,12 +1464,12 @@ function viewerView(s, id, where) {
     at = Math.min(at, list.length - 1); show();
   }
   show();
-  return { leave: () => { turn++; free(); }, el: h('div', { class: 'page viewer' }, pic, h('div', { class: 'bar' }, iconBtn('back', 'Zurück', pop), count,
-    iconBtn('play', 'Ab hier als Video abspielen', () => push(playerView(s, list[at].id, where))),
-    iconBtn('move', 'Foto verschieben', () => moveSheet(s, [list[at].id], again)),
-    iconBtn('share', 'Foto teilen oder sichern', () => blob && handOut(blob, `Foto-${list[at].id.slice(0, 6)}.${(blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/\W.*/, '')}`)), iconBtn('trash', 'Foto löschen', remove))) };
+  return { stop() { turn++; free(); }, leave: () => { turn++; free(); }, el: h('div', { class: 'page viewer' }, pic, wait, h('div', { class: 'bar' }, iconBtn('back', 'Zurück', pop), count,
+    iconBtn('play', 'Ab hier als Video abspielen', () => clip ? (clip.pause(), push(playerView(s, list[at].id, where))) : push(playerView(s, list[at].id, where))),
+    iconBtn('move', 'Verschieben', () => moveSheet(s, [list[at].id], again)),
+    iconBtn('share', 'Teilen oder sichern', () => blob && handOut(blob, `${list[at].v ? 'Video' : 'Foto'}-${list[at].id.slice(0, 6)}.${(blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace('quicktime', 'mov').replace(/\W.*/, '')}`)), iconBtn('trash', 'Löschen', remove))) };
 }
-/* Spielt die Fotos vom ältesten zum neuesten wie ein Video ab. Es sind immer nur wenige Bilder entschlüsselt. */
+/* Spielt Fotos und Videos vom ältesten zum neuesten ab, Videos in voller Länge. Es sind immer nur wenige Bilder entschlüsselt. */
 const TEMPO = [['2500', 'Schnell'], ['4500', 'Normal'], ['8000', 'Langsam']];
 function playerView(s, startId, where) {
   const list = photosIn(s, where).reverse(), bad = new Set();
@@ -1339,14 +1482,32 @@ function playerView(s, startId, where) {
   rep.setAttribute('aria-pressed', 'false');
   const seg = h('div', { class: 'seg' }, TEMPO.map(([ms, name]) => h('button', {
     'aria-pressed': String(Number(ms) === dur), onclick(e) {
-      elapsed = elapsed / dur * ms; dur = Number(ms);
+      if (!cur || !cur.video) elapsed = elapsed / dur * ms;
+      dur = Number(ms);
       [...seg.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
       put(s, { ...look(s), tempo: ms }).catch(() => {}); awake();
     }
   }, name)));
+  /* Safari erlaubt Ton nur für Videos, die bei einem Tippen vorbereitet wurden. Deshalb entstehen sie hier und werden wiederverwendet. */
+  const pool = list.some(p => p.v) ? [0, 1, 2].map(() => { const v = videoEl(); v.load(); return { v, used: false }; }) : [];
+  let muted = false;
+  const snd = iconBtn('sound', 'Ton ausschalten', () => { hush(!muted); awake(); });
+  snd.hidden = !pool.length;
+  function hush(on) {
+    muted = on; snd.replaceChildren(ic(on ? 'mute' : 'sound')); snd.setAttribute('aria-label', on ? 'Ton einschalten' : 'Ton ausschalten');
+    if (cur && cur.video) cur.video.muted = on;
+  }
+  function runVideo(x) {
+    x.video.muted = muted;
+    const p = x.video.play();
+    if (p) p.catch(e => {                       // Ton nicht erlaubt: stumm weiter, der Ton-Knopf schaltet ihn ein
+      if (e.name !== 'NotAllowedError' || cur !== x || !playing || stopped) return;
+      hush(true); const q = x.video.play(); if (q) q.catch(() => {});
+    });
+  }
   const el = h('div', { class: 'page player' }, show,
     h('button', { class: 'tap', 'aria-label': 'Bedienung ein- oder ausblenden', onclick: () => el.classList.contains('quiet') ? awake() : playing && el.classList.add('quiet') }),
-    h('div', { class: 'bar hud' }, iconBtn('back', 'Zurück', pop), count, h('span', { class: 'ib' })),
+    h('div', { class: 'bar hud' }, iconBtn('back', 'Zurück', pop), count, snd),
     h('div', { class: 'ctl hud' }, h('div', { class: 'track' }, fill),
       h('div', { class: 'btns' }, h('span', { class: 'ib' }), iconBtn('prev', 'Vorheriges Foto', () => step(-1)), main, iconBtn('next', 'Nächstes Foto', () => step(1)), rep), seg));
 
@@ -1366,6 +1527,7 @@ function playerView(s, startId, where) {
     playing = on;
     main.replaceChildren(ic(on ? 'pause' : 'play')); main.setAttribute('aria-label', on ? 'Pause' : 'Abspielen');
     if (cur && cur.move) on ? cur.move.play() : cur.move.pause();
+    if (cur && cur.video && !ended) on ? runVideo(cur) : cur.video.pause();
     keepScreenOn(on); awake();
   }
   function toggle() {
@@ -1377,9 +1539,21 @@ function playerView(s, startId, where) {
     ended = false; awake();
     go((i + d + list.length) % list.length);
   }
-  const free = x => { if (x) { URL.revokeObjectURL(x.url); s.urls.delete(x.url); x.el.remove(); } };
+  const free = x => { if (x && !x.gone) { x.gone = true; if (x.video) { silence(x.video); x.slot.used = false; } URL.revokeObjectURL(x.url); s.urls.delete(x.url); x.el.remove(); } };
   async function load(k) {
-    let url = null;
+    let url = null, slot = null;
+    const back = () => { if (slot) { silence(slot.v); slot.used = false; } if (url) { URL.revokeObjectURL(url); s.urls.delete(url); } return null; };
+    if (list[k].v) try {
+      const blob = await openVideo(s, list[k], () => !stopped);
+      if (!blob) return null;
+      slot = pool.find(x => !x.used) || { v: videoEl() }; slot.used = true;
+      const v = slot.v, ready = until(v, 'loadeddata', 20000);
+      url = URL.createObjectURL(blob); s.urls.add(url);
+      v.muted = muted; v.src = url; v.load();
+      await ready.catch(e => { if (!v.readyState) throw e; });
+      if (stopped || S !== s) return back();
+      return { k, url, video: v, slot, el: h('div', { class: 'slide' }, h('img', { class: 'haze', src: urlOf(s, list[k]), alt: '' }), v) };
+    } catch (e) { console.warn(e); return back(); }
     try {
       await queue;
       const f = await fetchItem(s, list[k].id + 'f');
@@ -1401,11 +1575,13 @@ function playerView(s, startId, where) {
     if (!next) {
       bad.add(k);
       if (bad.size < list.length) return go((k + 1) % list.length);
-      pop(); return notice('Abspielen nicht möglich', 'Die Fotos konnten nicht geladen werden.');
+      pop(); return notice('Abspielen nicht möglich', 'Die Dateien konnten nicht geladen werden.');
     }
     const old = cur; cur = next;
     show.append(next.el);
-    if (!calm.matches) {
+    if (old && old.video) old.video.pause();
+    if (next.video) { if (playing) runVideo(next); }
+    else if (!calm.matches) {
       next.move = next.img.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.09)' }], { duration: dur + 1500, fill: 'forwards' });
       if (!playing) next.move.pause();
     }
@@ -1413,24 +1589,26 @@ function playerView(s, startId, where) {
     a.onfinish = () => free(old);
     busy = false;
     const n = (k + 1) % list.length;
-    if (list.length > 1 && !bad.has(n)) ahead = { k: n, job: load(n) };
+    if (list.length > 1 && !bad.has(n) && !(list[n].v && list[n].size > 60e6)) ahead = { k: n, job: load(n) };
   }
+  const len = () => cur && cur.video ? (isFinite(cur.video.duration) && cur.video.duration * 1000) || (list[i].dur || 1) * 1000 : dur;
   function tick(now) {
     if (stopped || S !== s) return;
     const dt = Math.min(250, now - (last || now)); last = now;
     if (playing && !busy) {
-      elapsed += dt;
-      if (elapsed >= dur) {
+      const v = cur && cur.video;
+      if (v) elapsed = v.currentTime * 1000; else elapsed += dt;
+      if (v ? v.ended || v.error : elapsed >= dur) {
         if (i < list.length - 1) go(i + 1);
-        else if (!loop) { elapsed = dur; ended = true; setPlaying(false); }
-        else if (list.length > 1) go(0); else elapsed = 0;
+        else if (!loop) { elapsed = len(); ended = true; setPlaying(false); }
+        else if (list.length > 1 || v) go(0); else elapsed = 0;
       }
     }
-    fill.style.transform = `scaleX(${(i + Math.min(1, elapsed / dur)) / list.length})`;
+    fill.style.transform = `scaleX(${(i + Math.min(1, elapsed / len())) / list.length})`;
     requestAnimationFrame(tick);
   }
   go(i); keepScreenOn(true); awake(); requestAnimationFrame(tick);
-  return { el, stop() { stopped = true; clearTimeout(hideTimer); keepScreenOn(false); }, leave() { stopped = true; turn++; clearTimeout(hideTimer); keepScreenOn(false); dropAhead(); const c = cur; cur = null; setTimeout(() => free(c), 400); } };
+  return { el, stop() { stopped = true; clearTimeout(hideTimer); keepScreenOn(false); }, leave() { stopped = true; turn++; clearTimeout(hideTimer); keepScreenOn(false); dropAhead(); const c = cur; cur = null; if (c && c.video) c.video.pause(); setTimeout(() => free(c), 400); } };
 }
 async function handOut(blob, name) {
   const file = new File([blob], name, { type: blob.type });
@@ -1483,8 +1661,8 @@ function settingsView(s) {
       h('p', { class: 'fine' }, 'Alles wird verschlüsselt auf diesem Gerät gespeichert und nirgendwohin gesendet. Ein vergessener Code lässt sich nicht zurücksetzen.'), state);
     body.scrollTop = pos;
   }
-  const wipe = () => ask('Alle Inhalte löschen?', 'Notizen, Fotos, Ordner und Links werden endgültig gelöscht. Code und Aussehen bleiben.', 'Alles löschen', async () => {
-    const ids = [...s.items.values()].filter(i => !['set', 'wall'].includes(i.t)).flatMap(i => i.t === 'photo' ? [i.id, i.id + 'f'] : [i.id]);
+  const wipe = () => ask('Alle Inhalte löschen?', 'Notizen, Fotos, Videos, Ordner und Links werden endgültig gelöscht. Code und Aussehen bleiben.', 'Alles löschen', async () => {
+    const ids = [...s.items.values()].filter(i => !['set', 'wall'].includes(i.t)).flatMap(i => i.t === 'photo' ? [i.id, ...bigIds(i)] : [i.id]);
     try { await drop(s, ...ids); toast('Inhalte gelöscht'); } catch {}
   });
   refresh();
@@ -1527,18 +1705,21 @@ async function makeBackup(s, pass, progress) {
   await queue;
   const keys = [];
   for (const k of [0, 1]) keys.push(...await tx('readonly', st => st.index('sh').getAllKeys([s.slot, k])));
-  const salt = rnd(16), key = await kdf(pass, salt, ITER), parts = [], sum = { folder: 0, note: 0, photo: 0, link: 0, full: 0, broken: 0 };
+  const salt = rnd(16), key = await kdf(pass, salt, ITER), parts = [], sum = { folder: 0, note: 0, photo: 0, link: 0, full: 0, broken: 0 }, have = new Set(), media = [];
   const box = async (bytes, i) => { const r = await enc(key, bytes, 'backup:' + i); return new Blob([u32(r.ct.length), r.iv, r.ct]); };
   for (let i = 0; i < keys.length; i++) {
     if (S !== s) return null;
     const r = await tx('readonly', st => st.get(keys[i]));
     let plain;
     try { plain = await dec(s.key, r, r.s + ':' + r.id); } catch (e) { if (S !== s) return null; sum.broken++; continue; }
-    sum[unpack(plain).t]++;
+    const it = unpack(plain); sum[it.t]++; have.add(it.id);
+    if (it.t === 'photo') media.push({ id: it.id, v: it.v, n: it.n });
     parts.push(await box(plain, parts.length + 1));
     if (i % 5 === 0) progress(Math.round(i / keys.length * 100));
   }
   const head = await box(te.encode(JSON.stringify({ v: 1, n: parts.length })), 0);
+  const whole = media.filter(p => bigIds(p).every(id => have.has(id)));
+  sum.videos = whole.filter(p => p.v).length; sum.photos = whole.length - sum.videos; sum.missing = Math.max(sum.broken, media.length - whole.length);
   return { sum, blob: new Blob([te.encode(MAGIC), u32(ITER), salt, head, ...parts], { type: 'application/octet-stream' }) };
 }
 /* Prüft jeden Eintrag, hält aber immer nur einen im Arbeitsspeicher */
@@ -1559,8 +1740,8 @@ async function openBackup(s, file, pass, progress) {
   for (let i = 1; i <= n; i++) {
     if (S !== s) return null;
     const r = await raw(pos, i), item = unpack(r.bytes);
-    if (typeof item.id !== 'string' || !['note', 'photo', 'folder', 'full', 'link', 'set', 'wall'].includes(item.t)) throw new Error('Unbekannter Eintrag');
-    list.push({ id: item.id, t: item.t, up: item.up || 0, at: pos, i });
+    if (typeof item.id !== 'string' || !['note', 'photo', 'folder', 'full', 'part', 'link', 'set', 'wall'].includes(item.t)) throw new Error('Unbekannter Eintrag');
+    list.push({ id: item.id, t: item.t, up: item.up || 0, v: !!item.v, at: pos, i });
     pos += 16 + r.len;
     if (i % 5 === 0) progress(Math.round(i / n * 100));
   }
@@ -1572,8 +1753,8 @@ async function applyBackup(s, b, replace, progress) {
   await enqueue(async () => {
     const idsOf = async k => (await tx('readonly', st => st.index('sh').getAllKeys([s.slot, k]))).map(x => x[1]);
     const oldBig = new Set(await idsOf(1)), oldAll = [...oldBig, ...await idsOf(0)], added = [];
-    const big = b.list.filter(e => e.t === 'full' && (replace || !oldBig.has(e.id)));
-    const light = b.list.filter(e => e.t !== 'full' && (replace ||
+    const big = b.list.filter(e => ['full', 'part'].includes(e.t) && (replace || !oldBig.has(e.id)));
+    const light = b.list.filter(e => !['full', 'part'].includes(e.t) && (replace ||
       (!['set', 'wall'].includes(e.t) && !(s.items.has(e.id) && (s.items.get(e.id).up || 0) >= e.up))));
     const alive = () => { if (S !== s) throw new Error('gesperrt'); };
     try {
@@ -1615,13 +1796,13 @@ function exportSheet(s) {
       try {
         const made = await makeBackup(s, a.value, p => { go.textContent = `Wird erstellt … ${p} %`; });
         if (!made || S !== s) return;
-        const { blob, sum } = made, missing = Math.max(sum.broken, sum.photo - sum.full);
+        const { blob, sum } = made, missing = sum.missing;
         sh.close();
         const d = new Date(), pad = n => String(n).padStart(2, '0');
         const name = `Ablage-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.backup`;
         // Eigener Schritt, weil iOS das Teilen nur direkt nach einem Tippen erlaubt
         const done = sheet('Backup ist fertig', h('p', {}, `${name}, ${(blob.size / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB. Wähle am besten „In Dateien sichern“.`),
-          h('p', {}, `Enthalten: Notizen ${sum.note}, Fotos ${Math.min(sum.photo, sum.full)}, Ordner ${sum.folder}, Links ${sum.link}.`),
+          h('p', {}, `Enthalten: Notizen ${sum.note}, Fotos ${sum.photos}, Videos ${sum.videos}, Ordner ${sum.folder}, Links ${sum.link}.`),
           missing > 0 && h('p', { class: 'err' }, `Beschädigt und nicht enthalten: ${missing}.`),
           h('button', { class: 'btn main', onclick: async () => { if (await handOut(blob, name)) done.close(); } }, ic('share'), 'Datei sichern'),
           h('button', { class: 'btn', onclick: () => done.close() }, 'Schließen'));
@@ -1641,18 +1822,18 @@ function importSheet(s, file) {
       go.disabled = false; go.textContent = 'Öffnen';
       if (!bk || S !== s) return;
       sh.close();
-      const n = t => bk.list.filter(r => r.t === t).length;
+      const n = t => bk.list.filter(r => r.t === t).length, vids = bk.list.filter(r => r.t === 'photo' && r.v).length;
       const run = replace => async () => {
         ch.close(); toast('Wird importiert …', true);
         try {
-          await applyBackup(s, bk, replace, (i, m) => { if (S === s) toast(`Foto ${i} von ${m} wird importiert. App geöffnet lassen.`, true); });
+          await applyBackup(s, bk, replace, (i, m) => { if (S === s) toast(`Wird importiert … ${Math.round(i / m * 100)} %. App geöffnet lassen.`, true); });
           if (S === s) toast('Backup importiert');
         } catch (e) {
           console.warn(e);
           if (S === s) notice('Import hat nicht geklappt', isFull(e) && 'Der Speicher ist voll. Schaffe Platz auf dem iPhone und versuche es noch einmal.', 'Deine bisherigen Inhalte sind unverändert.');
         }
       };
-      const ch = sheet('Wie importieren?', h('p', {}, `Im Backup: Notizen ${n('note')}, Fotos ${n('photo')}, Ordner ${n('folder')}, Links ${n('link')}.`),
+      const ch = sheet('Wie importieren?', h('p', {}, `Im Backup: Notizen ${n('note')}, Fotos ${n('photo') - vids}, Videos ${vids}, Ordner ${n('folder')}, Links ${n('link')}.`),
         h('button', { class: 'btn main', onclick: run(false) }, 'Zu den Inhalten hinzufügen'),
         h('button', { class: 'btn red', onclick: run(true) }, 'Alle Inhalte ersetzen'),
         h('button', { class: 'btn', onclick: () => ch.close() }, 'Abbrechen'));
