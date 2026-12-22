@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Ablage</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Die Seite darf keine Verbindungen aufbauen. Nur Icon, Manifest und Service Worker kommen von der eigenen Adresse. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ablage">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eceeef">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{
+  --bg:#eceeef; --surface:#ffffff; --surface-2:#f0f2f3; --ink:#181b1f; --ink-2:#5a626b;
+  --line:rgba(24,27,31,.12); --danger:#b3261e; --press:rgba(24,27,31,.07);
+  --accent:#2563c9; --on-accent:#fff; --accent-ink:color-mix(in srgb,var(--accent) 82%,black);
+  --shadow:0 1px 2px rgba(20,30,40,.08),0 10px 30px rgba(20,30,40,.10);
+  --round:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --bg:#101215; --surface:#1c1f24; --surface-2:#282c32; --ink:#f1f3f5; --ink-2:#a3abb5;
+  --line:rgba(255,255,255,.13); --danger:#ff8a80; --press:rgba(255,255,255,.09);
+  --accent-ink:color-mix(in srgb,var(--accent) 48%,white);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+body{position:fixed;inset:0;font:17px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  -webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input,textarea{font:inherit;color:inherit;margin:0}
+button{border:0;background:none;padding:0;touch-action:manipulation;cursor:pointer}
+input,textarea{-webkit-user-select:text;user-select:text;border-radius:0;-webkit-appearance:none;appearance:none}
+h1,h2,p{margin:0}
+svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
+textarea:focus-visible{outline:none}
+
+#wall,#stage,#lock,#over{position:absolute;inset:0}
+#wall{background-size:cover;background-position:center}
+#wall.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.12) 40%)}
+#over{pointer-events:none;z-index:20}
+#over>*{pointer-events:auto}
+
+/* ---------- Code-Feld ---------- */
+#lock{z-index:10;background:var(--bg)}
+.pad{height:100%;display:flex;flex-direction:column;padding-top:var(--st);max-width:460px;margin:0 auto}
+.pad-top{flex:1;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 28px;text-align:center}
+.pad-top h1{font:600 24px/1.25 var(--round);text-wrap:balance}
+.pad-top p{color:var(--ink-2);text-wrap:balance}
+.bars{display:flex;gap:10px;margin:18px 0 4px;height:44px;align-items:center}
+.bars i{width:9px;height:18px;border-radius:5px;background:var(--line);transition:height .2s var(--ease),background .15s}
+.bars i.on{height:44px;background:var(--ink)}
+.bars.busy i{animation:wave .8s ease-in-out infinite;animation-delay:calc(var(--i)*70ms)}
+.bars.bad{animation:shake .38s}
+.bars.bad i{background:var(--danger)}
+@keyframes wave{50%{height:16px}}
+@keyframes shake{20%{transform:translateX(-10px)}45%{transform:translateX(9px)}70%{transform:translateX(-5px)}}
+.pad-msg{min-height:1.4em;font-weight:600;color:var(--danger);font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+.keys button{height:clamp(50px,11.5dvh,96px);font:400 32px/1 var(--round);display:grid;place-items:center;
+  border-bottom:1px solid var(--line);transition:background .35s,opacity .2s}
+.keys button:nth-child(3n+2){border-inline:1px solid var(--line)}
+.keys button:nth-child(n+10){border-bottom:0}
+.keys button.small{font-size:17px}
+.keys button.hit{background:var(--press);transition:none}
+.keys button:focus-visible{outline-offset:-4px}
+.pad.off .keys button{opacity:.3}
+.note-screen{height:100%;overflow:auto;padding:calc(var(--st) + 40px) 26px calc(var(--sb) + 26px);max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.note-screen h1{font:650 30px/1.15 var(--round);text-wrap:balance}
+.note-screen ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:n}
+.note-screen li{counter-increment:n;background:var(--surface);border-radius:16px;padding:15px 16px 15px 52px;position:relative}
+.note-screen li::before{content:counter(n);position:absolute;left:18px;font:600 20px/1.2 var(--round);color:var(--ink-2)}
+
+/* Nur sichtbar, wenn das Skript nicht startet */
+.late{animation:late .2s 1.2s both}
+@keyframes late{from{opacity:0}}
+
+/* ---------- Seiten ---------- */
+.page{position:absolute;inset:0;display:flex;flex-direction:column;will-change:transform}
+.page.solid{background:var(--bg);box-shadow:0 0 40px rgba(0,0,0,.18)}
+.bar{display:flex;align-items:center;gap:6px;padding:calc(var(--st) + 6px) 10px 6px;min-height:calc(var(--st) + 58px);flex:none}
+.bar h1{font:650 21px/1.2 var(--round);flex:1;min-width:0}
+.ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .3s,transform .2s var(--ease)}
+.ib:active{background:var(--press);transform:scale(.92);transition:none}
+.ib.fill{background:var(--accent);color:var(--on-accent)}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px calc(var(--sb) + 28px)}
+.scroll>*{max-width:640px;margin-inline:auto}
+
+.home .scroll{padding-top:calc(var(--st) + 26px);padding-bottom:calc(var(--sb) + 116px);display:grid;gap:14px;align-content:start}
+.home .scroll>*{width:100%}
+.date{padding:6px 6px 14px;font:650 38px/1.05 var(--round);letter-spacing:-.01em}
+.date small{display:block;font:500 18px/1.4 var(--round);letter-spacing:0;opacity:.8}
+.on-photo .date{color:#fff}
+.card{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:6px 6px 10px}
+.card-h{display:flex;align-items:center;gap:4px}
+.card-h>button:first-child,.card-h>h2{flex:1;text-align:left;font:650 19px/1.2 var(--round);min-height:50px;padding:0 12px;display:flex;align-items:center;gap:6px;border-radius:16px}
+.card-h svg.chev{width:18px;height:18px;color:var(--ink-2)}
+.card-h .plus{color:var(--accent-ink)}
+.txt{color:var(--accent-ink);font-weight:600;min-height:48px;padding:0 12px;border-radius:14px}
+.txt:active{background:var(--press)}
+.empty{color:var(--ink-2);padding:2px 12px 10px}
+.row{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:14px;transition:background .3s}
+.row:active{background:var(--press);transition:none}
+.row b,.row span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row b{font-weight:600}
+.row span{color:var(--ink-2);font-size:15px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px 8px 4px}
+.strip button,.grid button{aspect-ratio:1;overflow:hidden;border-radius:12px;background:var(--surface-2)}
+.strip img,.grid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s var(--ease)}
+.strip button:active img,.grid button:active img{transform:scale(1.06)}
+.links{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding:6px 6px 8px}
+.link{display:grid;justify-items:center;gap:6px;text-decoration:none;color:var(--ink);font-size:13px;line-height:1.25;min-width:0;padding:4px 0;border-radius:14px}
+.link i{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font:600 27px/1 var(--round);transition:transform .2s var(--ease)}
+.link:active i{transform:scale(.9)}
+.link span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.link.add i{background:var(--surface-2);color:var(--accent-ink)}
+.editing .link:not(.add) i{animation:wig .32s ease-in-out infinite alternate}
+@keyframes wig{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.dock{position:absolute;left:16px;right:16px;bottom:calc(var(--sb) + 14px);max-width:640px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{min-height:56px;padding:0 20px;border-radius:18px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--surface-2);transition:transform .2s var(--ease),opacity .2s;width:100%;text-align:center}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--accent);color:var(--on-accent)}
+.btn.ink{background:var(--ink);color:var(--bg)}
+.btn.red{color:var(--danger)}
+.btn:disabled{opacity:.5}
+.dock .btn{padding:0 6px;gap:8px;box-shadow:var(--shadow)}
+.dock .btn:not(.main){background:var(--surface)}
+
+.search{width:100%;height:48px;border:0;border-radius:15px;background:var(--surface);padding:0 16px;margin-bottom:10px;font-size:17px;outline-offset:-2px}
+.list{background:var(--surface);border-radius:20px;padding:5px}
+.blank{padding:22vh 24px 0;text-align:center;color:var(--ink-2);display:grid;gap:18px;justify-items:center}
+.blank .btn{width:auto}
+.editor{flex:1;width:100%;max-width:680px;margin:0 auto;border:0;outline:0;resize:none;background:none;padding:8px 22px calc(var(--sb) + 24px);font-size:18px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+
+.viewer{background:#000;color:#fff}
+.viewer .pic{position:absolute;inset:0;touch-action:none;display:grid;place-items:center;overflow:hidden}
+.viewer .pic img{max-width:100vw;max-height:100dvh;-webkit-user-drag:none;user-select:none;pointer-events:none}
+.viewer .bar{position:relative;z-index:1;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.viewer .bar h1{text-align:center;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+
+.sec{margin:20px auto 0}
+.sec>h2{font:600 15px/1.3 var(--round);color:var(--ink-2);padding:0 12px 8px}
+.sec .list{padding:14px}
+.sec .list.acts{padding:5px}
+.act{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 12px;border-radius:15px;text-align:left}
+.act:active{background:var(--press)}
+.act svg{color:var(--accent-ink);flex:none}
+.act.red,.act.red svg{color:var(--danger)}
+.act small{display:block;color:var(--ink-2);font-size:14px;line-height:1.3}
+.walls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.walls button{display:grid;gap:5px;justify-items:center;font-size:13px;color:var(--ink-2)}
+.walls i{width:100%;aspect-ratio:3/4;border-radius:14px;background-size:cover;background-position:center;display:grid;place-items:center;border:1px solid var(--line)}
+.walls [aria-pressed=true]{color:var(--ink);font-weight:600}
+.walls [aria-pressed=true] i{outline:3px solid var(--accent-ink);outline-offset:2px}
+.dots{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.dots button{min-width:0;min-height:48px;display:grid;place-items:center}
+.dots i{width:min(34px,86%);aspect-ratio:1;border-radius:50%;transition:transform .2s var(--ease)}
+.dots [aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:2px;transform:scale(.82)}
+.seg{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:4px;background:var(--surface-2);border-radius:15px;padding:4px}
+.seg button{min-height:46px;border-radius:12px;font-weight:500}
+.seg [aria-pressed=true]{background:var(--surface);font-weight:650;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+:root[data-theme=dark] .seg [aria-pressed=true]{background:#434953}
+.fine{color:var(--ink-2);font-size:14px;padding:18px 12px 0}
+
+.back{position:absolute;inset:0;background:rgba(0,0,0,.42)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:92%;overflow:auto;background:var(--surface);border-radius:26px 26px 0 0;padding:24px 20px calc(var(--sb) + 20px);display:grid;gap:14px}
+.sheet h2{font:650 22px/1.2 var(--round);text-wrap:balance}
+.sheet p{color:var(--ink-2)}
+.sheet label{display:grid;gap:6px;font-size:15px;color:var(--ink-2)}
+.sheet input{height:54px;border-radius:15px;border:1px solid var(--line);background:var(--surface-2);padding:0 15px;font-size:17px;color:var(--ink);width:100%}
+.err{color:var(--danger)!important;font-weight:600}
+.err:empty{display:none}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 92px);background:var(--ink);color:var(--bg);padding:13px 20px;border-radius:16px;font-weight:600;width:max-content;max-width:calc(100% - 40px);text-align:center;pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="wall"></div>
+<main id="stage"></main>
+<div id="lock"><div class="note-screen late"><h1>Das ist nur eine Vorschau</h1><p>Hier kann die App nicht laufen. Sie muss im Internet unter einer Adresse mit https:// liegen. Öffne diese Adresse in Safari und tippe dort auf „Teilen“ und „Zum Home-Bildschirm“.</p></div></div>
+<div id="over"></div>
+<!-- Bleiben fest im Dokument, damit eine Auswahl auch eine Sperre übersteht -->
+<input type="file" id="pickImg" accept="image/*" multiple hidden>
+<input type="file" id="pickFile" hidden>
+
+<script>
+'use strict';
+/* =====================  Kleine Helfer  ===================== */
+const $ = id => document.getElementById(id);
+const te = new TextEncoder(), td = new TextDecoder();
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const uid = () => [...rnd(12)].map(b => b.toString(16).padStart(2, '0')).join('');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const darkMq = matchMedia('(prefers-color-scheme:dark)');
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') el.style.cssText = v;
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(x => x != null && x !== false));
+  return el;
+}
+const ICONS = {
+  back: '<path d="M15 5l-7 7 7 7"/>', chev: '<path d="M9 5l7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  gear: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+  trash: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
+  share: '<path d="M12 15V4M8 7.5L12 3.5l4 4M6 12v8h12v-8"/>',
+  out: '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>', into: '<path d="M12 15V4M8 8l4-4 4 4M5 20h14"/>',
+  key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4"/>', del: '<path d="M9 5h11v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/>',
+  img: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M4 17l5-5 4 4 2.500-2.500L20 17"/>'
+};
+function ic(name, cls) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICONS[name]}</svg>`;
+  return t.content.firstChild;
+}
+const iconBtn = (name, label, fn, cls = '') => h('button', { class: 'ib ' + cls, 'aria-label': label, onclick: fn }, ic(name));
+function anim(el, frames, ms = 340) {
+  return el.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : frames,
+    { duration: calm.matches ? 1 : ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+}
+
+/* =====================  Datenbank  ===================== */
+let dbp = null;
+const isFull = e => !!e && (e.name === 'QuotaExceededError' || /quota|disk full|not enough space/i.test(e.message || ''));
+function openDb() {
+  return dbp ||= new Promise((res, rej) => {
+    const r = indexedDB.open('ablage', 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('kv', { keyPath: 'k' });
+      r.result.createObjectStore('items', { keyPath: ['s', 'id'] }).createIndex('sh', ['s', 'h']);
+    };
+    r.onsuccess = () => { r.result.onclose = () => { dbp = null; }; res(r.result); };
+    r.onerror = () => { dbp = null; rej(r.error); };
+  });
+}
+// iOS trennt die Verbindung manchmal im Hintergrund, deshalb ein zweiter Versuch.
+async function tx(mode, fn) {
+  for (let i = 0; ; i++) {
+    try {
+      const db = await openDb();
+      return await new Promise((res, rej) => {
+        const t = db.transaction(['kv', 'items'], mode, { durability: 'strict' });
+        let req;
+        try { req = fn(t.objectStore('items'), t.objectStore('kv')); } catch (e) { t.abort(); throw e; }
+        t.oncomplete = () => res(req ? req.result : undefined);
+        t.onabort = () => rej(t.error || new Error('abgebrochen'));
+      });
+    } catch (e) {
+      if (i || isFull(e)) throw e;
+      dbp = null;
+    }
+  }
+}
+const kvGet = k => tx('readonly', (_, kv) => kv.get(k)).then(r => r && r.v);
+const kvPut = (k, v) => tx('readwrite', (_, kv) => kv.put({ k, v }));
+
+/* =====================  Verschlüsselung  ===================== */
+const ITER = 600000;
+async function kdf(secret, salt, iterations) {
+  const base = await crypto.subtle.importKey('raw', te.encode(secret), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base,
+    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function enc(key, bytes, aad) {
+  const iv = rnd(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(aad) }, key, bytes);
+  return { iv, ct: new Uint8Array(ct) };
+}
+async function dec(key, rec, aad) {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rec.iv, additionalData: te.encode(aad) }, key, rec.ct));
+}
+const dataKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+
+// Der zufällige Datenschlüssel wird mit dem aus dem Code abgeleiteten Schlüssel verschlüsselt.
+async function wrap(id, code, raw) {
+  const salt = rnd(16);
+  return { id, salt, it: ITER, ...await enc(await kdf(code, salt, ITER), raw, 'key:' + id) };
+}
+// Prüft immer alle Einträge, damit die Dauer nichts verrät.
+async function findSlot(code) {
+  const slots = await kvGet('slots');
+  const hits = await Promise.all(slots.map(async s => {
+    const k = await kdf(code, s.salt, s.it);
+    try { return { id: s.id, raw: await dec(k, s, 'key:' + s.id) }; } catch { return null; }
+  }));
+  return hits.find(Boolean) || null;
+}
+const MAX_FAILS = 5, PAUSE = 30000;
+async function pauseLeft() {
+  const g = await kvGet('guard');
+  return g ? Math.min(PAUSE, Math.max(0, g.until - Date.now())) : 0;
+}
+// Zählt den Versuch schon vor der Prüfung, damit Beenden der App den Zähler nicht umgeht.
+async function attempt(code, mustBe) {
+  if (await pauseLeft()) return null;
+  const g = await kvGet('guard') || { fails: 0, until: 0 };
+  g.fails++;
+  if (g.fails >= MAX_FAILS) { g.fails = 0; g.until = Date.now() + PAUSE; }
+  await kvPut('guard', g);
+  const hit = await findSlot(code);
+  if (!hit || (mustBe && hit.id !== mustBe)) return null;
+  await kvPut('guard', { fails: 0, until: 0 });
+  return hit;
+}
+const REFUSED = 'Dieser Code kann nicht verwendet werden. Bitte wähle einen anderen.';
+
+/* Ein Eintrag = JSON-Kopf + (bei Bildern) Rohdaten */
+function pack(item) {
+  const { bytes, url, ...meta } = item;
+  const j = te.encode(JSON.stringify(meta)), b = bytes || new Uint8Array(0);
+  const out = new Uint8Array(4 + j.length + b.length);
+  new DataView(out.buffer).setUint32(0, j.length);
+  out.set(j, 4); out.set(b, 4 + j.length);
+  return out;
+}
+function unpack(u) {
+  const n = new DataView(u.buffer, u.byteOffset).getUint32(0);
+  const item = JSON.parse(td.decode(u.subarray(4, 4 + n)));
+  if (u.length > 4 + n) item.bytes = u.slice(4 + n);
+  return item;
+}
+const heavy = item => item.t === 'full' ? 1 : 0;
+async function seal(key, slot, item, packed = pack(item)) {
+  return { s: slot, id: item.id, h: heavy(item), ...await enc(key, packed, slot + ':' + item.id) };
+}
+const unseal = async (key, r) => unpack(await dec(key, r, r.s + ':' + r.id));
+
+// Bittet den Browser, die Daten nicht von sich aus zu löschen
+async function askPersist() {
+  try { return await navigator.storage.persisted() || await navigator.storage.persist(); } catch { return false; }
+}
+
+/* =====================  Sitzung  ===================== */
+let S = null;                 // geöffnete Sitzung; null = gesperrt
+let epoch = 0;                // steigt bei jeder Sperre, bricht laufende Vorgänge ab
+let queue = Promise.resolve();
+let picking = null, waiting = [];
+
+function enqueue(fn) { const p = queue.then(fn); queue = p.catch(() => {}); return p; }
+function saveFailed(e) {
+  console.error(e);
+  toast(isFull(e) ? 'Speicher ist voll. Nicht gespeichert.' : 'Speichern hat nicht geklappt.');
+  throw e;
+}
+function put(s, ...items) {
+  const jobs = items.map(i => [i, pack(i)]);
+  for (const i of items) if (!heavy(i)) s.items.set(i.id, i);
+  return enqueue(async () => {
+    const recs = await Promise.all(jobs.map(([i, p]) => seal(s.key, s.slot, i, p)));
+    await tx('readwrite', st => { recs.forEach(r => st.put(r)); });
+  }).catch(saveFailed);
+}
+function drop(s, ...ids) {
+  ids.forEach(id => s.items.delete(id));
+  return enqueue(() => tx('readwrite', st => { ids.forEach(id => st.delete([s.slot, id])); })).catch(saveFailed);
+}
+async function loadItems(s) {
+  await queue;
+  const recs = await tx('readonly', st => st.index('sh').getAll([s.slot, 0]));
+  s.items = new Map(); s.broken = 0;
+  await Promise.all(recs.map(async r => {
+    try { s.items.set(r.id, await unseal(s.key, r)); } catch { s.broken++; }
+  }));
+}
+const all = (s, t) => [...s.items.values()].filter(i => i.t === t);
+const notes = s => all(s, 'note').sort((a, b) => b.up - a.up);
+const photos = s => all(s, 'photo').sort((a, b) => b.at - a.at);
+const links = s => all(s, 'link').sort((a, b) => a.at - b.at);
+const look = s => s.items.get('set') || { id: 'set', t: 'set', wall: 'kueste', color: COLORS[0], mode: 'auto' };
+function urlOf(s, item) {
+  if (!item.url) { item.url = URL.createObjectURL(new Blob([item.bytes], { type: 'image/jpeg' })); s.urls.add(item.url); }
+  return item.url;
+}
+
+async function openSession(hit, e) {
+  const s = { slot: hit.id, key: await dataKey(hit.raw), items: new Map(), urls: new Set(), flush: null };
+  hit.raw.fill(0);
+  await loadItems(s);
+  if (e !== epoch || document.hidden) return;
+  S = s;
+  applyLook();
+  $('stage').replaceChildren(); stack.length = 0;
+  push(homeView(s), false);
+  const home = stack[0].el, lk = $('lock');
+  home.inert = false;
+  anim(home, [{ transform: 'scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420);
+  anim(lk, [{ opacity: 1 }, { opacity: 0 }], 220).onfinish = () => { if (S) { lk.hidden = true; lk.replaceChildren(); } };
+  lk.style.pointerEvents = 'none';
+  if (s.broken) toast('Einige Einträge sind beschädigt und fehlen.');
+  askPersist();
+  const mine = waiting.filter(w => w.slot === s.slot);
+  waiting = waiting.filter(w => w.slot !== s.slot);
+  mine.forEach(receive);
+}
+
+/* Sofort und ohne Animation sperren */
+function lock() {
+  epoch++;
+  const s = S;
+  if (s) {
+    if (s.flush) s.flush();          // offene Notiz noch wegschreiben
+    S = null;
+    enqueue(() => { s.key = null; s.items.clear(); });
+    s.urls.forEach(u => URL.revokeObjectURL(u));
+  }
+  stack.length = 0;
+  if (document.activeElement) document.activeElement.blur();
+  $('stage').replaceChildren();
+  $('over').replaceChildren();
+  $('lock').style.pointerEvents = '';
+  $('lock').hidden = false;
+  applyLook();
+  if (s || screen === 'unlock') showUnlock();
+  else if (screen === 'setup') showSetup();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) lock(); });
+window.addEventListener('pagehide', lock);
+document.addEventListener('freeze', lock);
+
+/* =====================  Aussehen  ===================== */
+const COLORS = ['#2563c9', '#0f766e', '#4d7c2a', '#c98a12', '#b4472f', '#d14d72', '#8a3b73', '#4a5560'];
+const hills = (s1, s2, a, b, c) =>
+  `radial-gradient(90% 26% at 8% 104%,${c} 99.6%,transparent),radial-gradient(110% 36% at 96% 102%,${b} 99.6%,transparent),` +
+  `radial-gradient(130% 50% at 30% 100%,${a} 99.6%,transparent),linear-gradient(${s1},${s2})`;
+const WALLS = {
+  kueste:   { n: 'Küste',    l: ['#cfe2ea', '#eef3ef', '#a9cbd3', '#6fa3b1', '#3d7689'], d: ['#0d1a24', '#1b3341', '#1a3a49', '#153040', '#0f2431'] },
+  duene:    { n: 'Düne',     l: ['#f3dcc6', '#faf0e2', '#e8c49c', '#d49c70', '#b4714c'], d: ['#21150f', '#43281b', '#4a2b1c', '#392016', '#27160f'] },
+  wald:     { n: 'Wald',     l: ['#d6e4d2', '#f0f4e6', '#aac6a0', '#769f70', '#4a7550'], d: ['#0e1812', '#1f3325', '#22392a', '#192c20', '#112017'] },
+  beere:    { n: 'Beere',    l: ['#ecd5df', '#f8ecee', '#d9aabd', '#b8778f', '#8d4d69'], d: ['#1c0f17', '#3a1e2e', '#422235', '#321928', '#23111c'] },
+  nebel:    { n: 'Nebel',    l: ['#dde1e4', '#f3f4f4', '#c3cacf', '#9da7af', '#76828c'], d: ['#121417', '#262a2f', '#2d3238', '#22262b', '#191c20'] },
+  zitrone:  { n: 'Zitrone',  l: ['#f3ebb9', '#fbf8e2', '#e6d47a', '#b9b657', '#7f8f43'], d: ['#17170b', '#313117', '#3a3a1b', '#2b2c14', '#1d1e0d'] },
+  tinte:    { n: 'Tinte',    l: ['#d3d9ef', '#eef0f8', '#aab5dc', '#7382ba', '#475892'], d: ['#0c0f1d', '#1c2340', '#202a4d', '#18203c', '#10162a'] }
+};
+function ink(hex) {                                   // lesbare Schrift auf farbigem Grund
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  return .2126 * r + .7152 * g + .0722 * b > .27 ? '#14171a' : '#ffffff';
+}
+const hexOk = c => /^#[0-9a-f]{6}$/i.test(c) ? c : COLORS[0];
+function applyLook() {
+  const root = document.documentElement, wall = $('wall');
+  const l = S ? look(S) : null;
+  const dark = l && l.mode !== 'auto' ? l.mode === 'dark' : darkMq.matches;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  let top = dark ? '#101215' : '#eceeef';
+  wall.className = ''; wall.style.backgroundImage = '';
+  if (l) {
+    const c = hexOk(l.color);
+    root.style.setProperty('--accent', c); root.style.setProperty('--on-accent', ink(c));
+    const own = l.wall === 'eigen' && S.items.get('wall');
+    if (own) { wall.className = 'photo'; wall.style.backgroundImage = `url(${urlOf(S, own)})`; top = '#000000'; }
+    else { const p = (WALLS[l.wall] || WALLS.kueste)[dark ? 'd' : 'l']; wall.style.backgroundImage = hills(...p); top = p[0]; }
+    $('stage').classList.toggle('on-photo', !!own);
+  } else { root.style.removeProperty('--accent'); root.style.removeProperty('--on-accent'); }
+  document.querySelector('meta[name=theme-color]').content = top;
+}
+darkMq.addEventListener('change', () => { applyLook(); });
+
+/* =====================  Ziffernblock  ===================== */
+let activePad = null;
+function makePad({ title, sub, cancel, onCode }) {
+  let code = '', busy = false, off = false, timer = 0, lastDown = 0;
+  const bars = h('div', { class: 'bars', role: 'img' }, [0, 1, 2, 3, 4, 5].map(i => h('i', { style: `--i:${i}` })));
+  const hT = h('h1', {}, title), pS = h('p', {}, sub || ''), msg = h('div', { class: 'pad-msg', role: 'alert' });
+  pS.hidden = !sub;
+  const draw = () => {
+    [...bars.children].forEach((b, i) => b.classList.toggle('on', i < code.length));
+    bars.classList.toggle('busy', busy);
+    bars.setAttribute('aria-label', `${code.length} von 6 Ziffern eingegeben`);
+  };
+  async function press(k) {
+    if (busy || off || !el.isConnected) return;
+    if (k === 'x') { code = code.slice(0, -1); return draw(); }
+    bars.classList.remove('bad'); msg.textContent = '';
+    code += k; draw();
+    if (code.length < 6) return;
+    busy = true; draw();
+    const c = code;
+    try { await onCode(c, api); }
+    catch (e) { console.error(e); api.say('Etwas ist schiefgelaufen. Bitte noch einmal.'); }
+    code = ''; busy = false; draw();
+  }
+  const key = (label, val, extra = {}) => {
+    const b = h('button', { type: 'button', ...extra }, label);
+    const go = () => { val === 'cancel' ? cancel() : press(val); };
+    // pointerdown reagiert schneller als click und verliert beim schnellen Tippen nichts
+    if (val !== 'cancel') b.addEventListener('pointerdown', () => { lastDown = Date.now(); b.classList.add('hit'); go(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('hit'));
+    b.addEventListener('click', () => { if (val === 'cancel' || Date.now() - lastDown > 700) go(); });
+    return b;
+  };
+  const el = h('div', { class: 'pad' },
+    h('div', { class: 'pad-top' }, hT, pS, bars, msg),
+    h('div', { class: 'keys' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => key(String(n), String(n))),
+      cancel ? key('Abbrechen', 'cancel', { class: 'small' }) : h('button', { disabled: true, 'aria-hidden': 'true', tabindex: -1 }),
+      key('0', '0'), key(ic('del'), 'x', { 'aria-label': 'Letzte Ziffer löschen' })));
+  const api = {
+    el, press,
+    ask(t, s) { hT.textContent = t; pS.textContent = s || ''; pS.hidden = !s; },
+    say(m) { msg.textContent = m; bars.classList.remove('bad'); void bars.offsetWidth; bars.classList.add('bad'); },
+    pause(ms) {
+      clearInterval(timer);
+      if (ms <= 0) return;
+      const end = Date.now() + ms; off = true; el.classList.add('off');
+      const tick = () => {
+        const left = Math.ceil((end - Date.now()) / 1000);
+        if (left > 0 && left <= 30) { msg.textContent = `Gesperrt. Noch ${left} s`; return; }
+        clearInterval(timer); off = false; el.classList.remove('off'); msg.textContent = '';
+      };
+      tick(); timer = setInterval(() => el.isConnected ? tick() : clearInterval(timer), 250);
+    }
+  };
+  draw();
+  return activePad = api;
+}
+document.addEventListener('keydown', e => {
+  if (!activePad || !activePad.el.isConnected || e.metaKey || e.ctrlKey) return;
+  if (/^\d$/.test(e.key)) activePad.press(e.key);
+  else if (e.key === 'Backspace') activePad.press('x');
+});
+
+/* =====================  Start, Einrichtung, Entsperren  ===================== */
+let screen = '';
+function showLockContent(el) { $('lock').hidden = false; $('lock').replaceChildren(el); }
+
+async function showUnlock() {
+  screen = 'unlock';
+  const pad = makePad({
+    title: 'Code eingeben',
+    async onCode(code, p) {
+      const e = epoch, hit = await attempt(code);
+      if (e !== epoch) return;
+      if (hit) return openSession(hit, e);
+      p.say('Falscher Code');
+      p.pause(await pauseLeft());
+    }
+  });
+  showLockContent(pad.el);
+  const left = await pauseLeft();
+  if (left) pad.pause(left);
+}
+
+function showSetup() {
+  screen = 'setup';
+  const e = epoch, codes = [];
+  let first = null;
+  const ask = () => {
+    const nth = codes.length ? 'zweiten' : 'ersten';
+    first === null
+      ? pad.ask(`Lege deinen ${nth} Code fest`, codes.length ? 'Er muss anders sein als der erste.' : 'Sechs Ziffern. Danach folgt ein zweiter Code.')
+      : pad.ask(`Wiederhole den ${nth} Code`);
+  };
+  const pad = makePad({
+    title: '',
+    async onCode(code, p) {
+      if (first === null) {
+        if (codes.includes(code)) return p.say('Die beiden Codes müssen verschieden sein.');
+        first = code; return ask();
+      }
+      if (code !== first) { first = null; ask(); return p.say('Die Codes stimmen nicht überein.'); }
+      codes.push(code); first = null;
+      if (codes.length < 2) return ask();
+      p.ask('Wird eingerichtet …');
+      const looks = [{ wall: 'kueste', color: COLORS[0] }, { wall: 'duene', color: COLORS[4] }];
+      const made = await Promise.all(codes.map(async (c, i) => {
+        const id = uid(), raw = rnd(32);
+        const slot = await wrap(id, c, raw);
+        return { slot, rec: await seal(await dataKey(raw), id, { id: 'set', t: 'set', mode: 'auto', ...looks[i] }) };
+      }));
+      if (e !== epoch) return;
+      if (rnd(1)[0] & 1) made.reverse();     // Reihenfolge verrät nicht, welcher Code zuerst kam
+      await tx('readwrite', (st, kv) => {
+        made.forEach(m => st.put(m.rec));
+        kv.put({ k: 'slots', v: made.map(m => m.slot) });
+      });
+      askPersist();
+      showUnlock();
+    }
+  });
+  ask();
+  showLockContent(pad.el);
+}
+
+function showInstall() {
+  screen = 'install';
+  const inSafari = /Safari\//.test(navigator.userAgent);       // Vorschauen in anderen Apps nennen sich nicht Safari
+  showLockContent(h('div', { class: 'note-screen' },
+    h('h1', {}, inSafari ? 'Zuerst auf den Home-Bildschirm legen' : 'Bitte in Safari öffnen'),
+    h('p', {}, inSafari ? 'Safari und die App auf dem Home-Bildschirm haben getrennte Speicher. Richte die App deshalb erst dort ein.'
+      : 'Diese Seite läuft gerade in einer anderen App. Von hier lässt sie sich nicht auf den Home-Bildschirm legen. Kopiere die Adresse und öffne sie in Safari.'),
+    inSafari && h('ol', {}, h('li', {}, 'Tippe in Safari auf „Teilen“, eventuell zuerst auf die drei Punkte.'),
+      h('li', {}, 'Wähle „Zum Home-Bildschirm“. Lass „Als Web-App öffnen“ eingeschaltet, falls es erscheint, und tippe auf „Hinzufügen“.'),
+      h('li', {}, 'Öffne „Ablage“ einmal mit Internet über das neue Icon.')),
+    h('button', { class: 'btn', style: 'background:var(--surface)', onclick: showSetup }, 'Trotzdem hier nutzen')));
+}
+
+async function boot() {
+  applyLook();
+  const fail = t => showLockContent(h('div', { class: 'note-screen' }, h('h1', {}, 'Die App kann so nicht starten'), h('p', {}, t)));
+  if (!window.isSecureContext || !crypto.subtle) return fail('Sie muss über eine Adresse geöffnet werden, die mit https:// beginnt. Nur dann erlaubt der Browser die Verschlüsselung.');
+  try {
+    if (await kvGet('slots')) return showUnlock();
+  } catch (e) { console.error(e); return fail('Der Browser erlaubt keinen Speicher. Ist ein privates Fenster geöffnet?'); }
+  if (location.protocol === 'file:') return fail('Die Datei wurde direkt geöffnet. Lade die App unter einer https-Adresse hoch und öffne sie dort in Safari.');
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = navigator.standalone || matchMedia('(display-mode:standalone)').matches;
+  ios && !standalone ? showInstall() : showSetup();
+}
+
+/* =====================  Navigation, Blätter, Hinweise  ===================== */
+const stack = [];
+function push(view, animate = true) {
+  const prev = stack[stack.length - 1];
+  stack.push(view);
+  $('stage').append(view.el);
+  if (prev) prev.el.inert = true;
+  if (animate) {
+    anim(view.el, [{ transform: 'translateX(100%)' }, { transform: 'none' }]);
+    if (prev && !calm.matches) anim(prev.el, [{ transform: 'none' }, { transform: 'translateX(-22%)' }]);
+  }
+}
+function pop() {
+  if (stack.length < 2) return;
+  const v = stack.pop(), prev = stack[stack.length - 1];
+  if (v.leave) v.leave();
+  v.el.inert = true; prev.el.inert = false;
+  if (prev.refresh) prev.refresh();
+  if (!calm.matches) anim(prev.el, [{ transform: 'translateX(-22%)' }, { transform: 'none' }]);
+  const a = v.el.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: calm.matches ? 1 : 300, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' });
+  a.onfinish = () => v.el.remove();
+}
+function page(title, ...right) {
+  return h('div', { class: 'bar' }, iconBtn('back', 'Zurück', pop), h('h1', {}, title), ...right);
+}
+function sheet(title, ...kids) {
+  const back = h('div', { class: 'back', onclick: () => close() });
+  const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h2', {}, title), ...kids);
+  $('over').append(back, box);
+  $('stage').inert = true;
+  anim(back, [{ opacity: 0 }, { opacity: 1 }], 220);
+  anim(box, [{ transform: 'translateY(100%)' }, { transform: 'none' }]);
+  let open = true;
+  function close() {
+    if (!open) return; open = false;
+    $('stage').inert = false; back.style.pointerEvents = box.style.pointerEvents = 'none';
+    const o = { duration: calm.matches ? 1 : 220, fill: 'forwards', easing: 'ease-in' };
+    back.animate([{ opacity: 1 }, { opacity: 0 }], o);
+    box.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], o).onfinish = () => { back.remove(); box.remove(); };
+  }
+  return { box, close };
+}
+function ask(title, text, yes, onYes) {
+  const s = sheet(title, text && h('p', {}, text),
+    h('button', { class: 'btn red', onclick: () => { s.close(); onYes(); } }, yes),
+    h('button', { class: 'btn', onclick: () => s.close() }, 'Abbrechen'));
+}
+function notice(title, ...lines) {
+  const t = document.querySelector('.toast'); if (t) t.remove();
+  const s = sheet(title, lines.filter(Boolean).map(l => h('p', {}, l)), h('button', { class: 'btn main', onclick: () => s.close() }, 'Verstanden'));
+}
+let toastTimer;
+function toast(text, stay) {
+  let t = document.querySelector('.toast');
+  if (!S) return;
+  if (!t) { t = h('div', { class: 'toast', role: 'status' }); $('over').append(t); anim(t, [{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], 220); }
+  t.textContent = text;
+  clearTimeout(toastTimer);
+  if (!stay) toastTimer = setTimeout(() => t.remove(), 2600);
+}
+
+/* =====================  Home-Bildschirm  ===================== */
+function homeView(s) {
+  const body = h('div', { class: 'scroll' });
+  const el = h('div', { class: 'page home' }, body,
+    h('div', { class: 'dock' },
+      h('button', { class: 'btn', onclick: () => push(settingsView(s)) }, ic('gear'), 'Einstellungen'),
+      h('button', { class: 'btn main', onclick: lock }, ic('lock'), 'Sperren')));
+  let editing = false;
+  function refresh() {
+    const now = new Date(), ns = notes(s), ps = photos(s), ls = links(s);
+    if (!ls.length) editing = false;
+    const pos = body.scrollTop;
+    body.replaceChildren(
+      h('div', { class: 'date' }, h('small', {}, now.toLocaleDateString('de-DE', { weekday: 'long' })), now.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })),
+      h('section', { class: 'card' },
+        h('div', { class: 'card-h' }, h('button', { onclick: () => push(notesView(s)) }, 'Notizen', ic('chev', 'chev')),
+          iconBtn('plus', 'Neue Notiz', () => push(noteView(s)), 'plus')),
+        ns.length ? ns.slice(0, 3).map(n => noteRow(s, n)) : h('p', { class: 'empty' }, 'Noch keine Notizen')),
+      h('section', { class: 'card' },
+        h('div', { class: 'card-h' }, h('button', { onclick: () => push(photosView(s)) }, 'Fotos', ic('chev', 'chev')),
+          iconBtn('plus', 'Fotos hinzufügen', () => pick(s, 'photo'), 'plus')),
+        ps.length ? h('div', { class: 'strip' }, ps.slice(0, 4).map(p => thumb(s, p))) : h('p', { class: 'empty' }, 'Noch keine Fotos')),
+      h('section', { class: 'card' + (editing ? ' editing' : '') },
+        h('div', { class: 'card-h' }, h('h2', {}, 'Links'),
+          ls.length > 0 && h('button', { class: 'txt', onclick: () => { editing = !editing; refresh(); } }, editing ? 'Fertig' : 'Bearbeiten')),
+        h('div', { class: 'links' }, ls.map(l => linkIcon(l)),
+          h('button', { class: 'link add', onclick: () => linkSheet(s, null, refresh) }, h('i', {}, ic('plus')), h('span', {}, 'Neuer Link')))));
+    body.scrollTop = pos;
+  }
+  function linkIcon(l) {
+    const c = hexOk(l.color);
+    return h('a', {
+      class: 'link', href: safeUrl(l.url) || '#', target: '_blank', rel: 'noopener noreferrer',
+      onclick(e) {
+        if (editing || !safeUrl(l.url)) { e.preventDefault(); linkSheet(s, l, refresh); }
+        else setTimeout(lock, 60);       // ein Link führt aus der App heraus, also sperren
+      }
+    }, h('i', { style: `background:${c};color:${ink(c)}` }, l.emoji || (l.name.trim()[0] || '?').toUpperCase()), h('span', {}, l.name));
+  }
+  refresh();
+  return { el, refresh };
+}
+
+/* =====================  Links  ===================== */
+function safeUrl(text) {
+  text = String(text || '').trim();
+  if (!text) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = 'https://' + text;
+  try {
+    const u = new URL(text);
+    return /^https?:$/.test(u.protocol) && (u.hostname.includes('.') || u.hostname === 'localhost') ? u.href : null;
+  } catch { return null; }
+}
+function firstGlyph(t) {
+  t = t.trim();
+  return Intl.Segmenter ? ([...new Intl.Segmenter('de').segment(t)][0] || { segment: '' }).segment : [...t][0] || '';
+}
+function dots(current, onPick) {
+  const box = h('div', { class: 'dots' }, COLORS.map((c, i) => h('button', {
+    type: 'button', 'aria-label': 'Farbe ' + (i + 1), 'aria-pressed': String(c === current),
+    onclick: e => { [...box.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); onPick(c); }
+  }, h('i', { style: 'background:' + c }))));
+  return box;
+}
+function linkSheet(s, link, done) {
+  let color = link ? link.color : COLORS[links(s).length % COLORS.length];
+  const url = h('input', { type: 'url', inputmode: 'url', autocapitalize: 'off', autocorrect: 'off', autocomplete: 'off', placeholder: 'beispiel.de', value: link ? link.url : '' });
+  const name = h('input', { type: 'text', autocomplete: 'off', maxlength: 40, placeholder: 'Wird sonst aus der Adresse gebildet', value: link ? link.name : '' });
+  const emoji = h('input', { type: 'text', autocomplete: 'off', placeholder: 'Leer = Anfangsbuchstabe', value: link ? link.emoji : '' });
+  const err = h('p', { class: 'err', role: 'alert' });
+  const sh = sheet(link ? 'Link bearbeiten' : 'Neuer Link',
+    h('label', {}, 'Adresse', url), h('label', {}, 'Name', name), h('label', {}, 'Emoji als Icon', emoji), dots(color, c => { color = c; }), err,
+    h('button', {
+      class: 'btn main', onclick() {
+        const u = safeUrl(url.value);
+        if (!u) { err.textContent = 'Bitte gib eine gültige Web-Adresse ein.'; return; }
+        const host = new URL(u).hostname.replace(/^www\./, '').split('.')[0];
+        put(s, { id: link ? link.id : uid(), t: 'link', at: link ? link.at : Date.now(), up: Date.now(), url: u, color, emoji: firstGlyph(emoji.value), name: name.value.trim() || host[0].toUpperCase() + host.slice(1) }).catch(() => {});
+        sh.close(); done();
+      }
+    }, 'Speichern'),
+    link && h('button', { class: 'btn red', onclick() { drop(s, link.id).catch(() => {}); sh.close(); done(); } }, 'Link löschen'));
+  if (!link) url.focus({ preventScroll: true });
+}
+
+/* =====================  Notizen  ===================== */
+function when(ts) {
+  const d = new Date(ts), n = new Date();
+  return d.toDateString() === n.toDateString() ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+function noteRow(s, n) {
+  const [first, ...rest] = n.text.trim().split('\n').map(x => x.trim()).filter(Boolean);
+  return h('button', { class: 'row', onclick: () => push(noteView(s, n)) }, h('b', {}, first || 'Ohne Text'),
+    h('span', {}, when(n.up) + (rest.length ? '  ' + rest.join(' ').slice(0, 120) : '')));
+}
+function notesView(s) {
+  const q = h('input', { class: 'search', type: 'search', placeholder: 'Notizen durchsuchen', 'aria-label': 'Notizen durchsuchen', autocomplete: 'off', oninput: () => fill() });
+  const out = h('div');
+  function fill() {
+    const ns = notes(s), t = q.value.trim().toLowerCase();
+    q.hidden = !ns.length;
+    const hit = ns.filter(n => n.text.toLowerCase().includes(t));
+    out.replaceChildren(!ns.length
+      ? h('div', { class: 'blank' }, h('p', {}, 'Noch keine Notizen'), h('button', { class: 'btn main', onclick: () => push(noteView(s)) }, ic('plus'), 'Notiz schreiben'))
+      : hit.length ? h('div', { class: 'list' }, hit.map(n => noteRow(s, n))) : h('p', { class: 'empty' }, 'Nichts gefunden'));
+  }
+  fill();
+  return { refresh: fill, el: h('div', { class: 'page solid' }, page('Notizen', iconBtn('plus', 'Neue Notiz', () => push(noteView(s)), 'fill')), h('div', { class: 'scroll' }, q, out)) };
+}
+function noteView(s, note) {
+  const fresh = !note;
+  note = note ? { ...note } : { id: uid(), t: 'note', text: '', up: 0 };
+  const ta = h('textarea', { class: 'editor', placeholder: 'Schreib etwas …', 'aria-label': 'Notiz', oninput: () => { dirty = true; clearTimeout(timer); timer = setTimeout(save, 300); } });
+  ta.value = note.text;
+  let dirty = false, timer = 0, gone = false;
+  function save() {
+    clearTimeout(timer);
+    if (!dirty || gone) return;
+    dirty = false;
+    note = { ...note, text: ta.value, up: Date.now() };
+    (note.text.trim() ? put(s, note) : drop(s, note.id)).catch(() => { dirty = true; });
+  }
+  s.flush = save;
+  const remove = () => ask('Notiz löschen?', 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => { gone = true; clearTimeout(timer); drop(s, note.id).catch(() => {}); pop(); });
+  if (fresh) setTimeout(() => ta.isConnected && ta.focus({ preventScroll: true }), calm.matches ? 0 : 60);
+  return { el: h('div', { class: 'page solid' }, page('', iconBtn('trash', 'Notiz löschen', remove)), ta), leave() { save(); s.flush = null; ta.blur(); } };
+}
+
+/* =====================  Fotos  ===================== */
+function pick(s, kind) {
+  picking = { slot: s.slot, kind };
+  const inp = kind === 'backup' ? $('pickFile') : $('pickImg');
+  inp.multiple = kind === 'photo';
+  inp.value = '';
+  inp.click();
+}
+for (const id of ['pickImg', 'pickFile']) $(id).addEventListener('change', e => {
+  const files = [...e.target.files];
+  const p = picking; picking = null;
+  if (!p || !files.length) return;
+  e.target.value = '';
+  park({ ...p, files });
+});
+// Wurde während der Auswahl gesperrt, geht es nach dem Entsperren weiter.
+function park(job) { if (S && S.slot === job.slot) receive(job); else waiting.push(job); }
+function receive(job) {
+  if (job.kind === 'photo') addPhotos(S, job.files, job.tally);
+  else if (job.kind === 'wall') setWallPhoto(S, job.files[0]);
+  else importSheet(S, job.files[0]);
+}
+async function loadImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await new Promise((res, rej) => {
+      img.onload = res; img.onerror = () => rej(new Error('Bild nicht lesbar'));
+      setTimeout(() => rej(new Error('Bild lädt zu lange')), 20000);
+    });
+    if (!img.naturalWidth) throw new Error('Bild nicht lesbar');
+    return img;
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
+}
+async function shrink(img, max, square) {
+  const w = img.naturalWidth, hgt = img.naturalHeight, side = Math.min(w, hgt);
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  if (square) { c.width = c.height = Math.min(max, side); }
+  else { const f = Math.min(1, max / Math.max(w, hgt)); c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(hgt * f)); }
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  square ? x.drawImage(img, (w - side) / 2, (hgt - side) / 2, side, side, 0, 0, c.width, c.height) : x.drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', square ? .8 : .87));
+  c.width = c.height = 0;                    // gibt auf iOS den Grafikspeicher frei
+  if (!blob) throw new Error('Bild nicht lesbar');
+  return new Uint8Array(await blob.arrayBuffer());
+}
+const sameBytes = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+const fetchItem = async (s, id) => unseal(s.key, await tx('readonly', st => st.get([s.slot, id])));
+/* Speichert Original und Vorschau, liest beides neu aus der Datenbank, vergleicht jedes Byte
+   und öffnet das Bild. Erst dann gilt es als gespeichert, sonst wird es wieder entfernt. */
+function storePhoto(s, light, full) {
+  return enqueue(async () => {
+    try {
+      const recs = [await seal(s.key, s.slot, full), await seal(s.key, s.slot, light)];
+      await tx('readwrite', st => { recs.forEach(r => st.put(r)); });
+      const f = await fetchItem(s, full.id), l = await fetchItem(s, light.id);
+      if (!sameBytes(f.bytes, full.bytes) || !sameBytes(l.bytes, light.bytes)) throw new Error('Kopie stimmt nicht überein');
+      await loadImage(new Blob([f.bytes], { type: f.mime }));
+    } catch (e) {
+      await tx('readwrite', st => { st.delete([s.slot, light.id]); st.delete([s.slot, full.id]); }).catch(() => {});
+      throw e;
+    }
+  });
+}
+async function addPhotos(s, files, tally = { ok: 0, unreadable: 0, failed: 0, full: 0 }) {
+  const later = rest => park({ slot: s.slot, kind: 'photo', files: rest, tally });
+  for (let i = 0; i < files.length; i++) {
+    toast(files.length > 1 ? `Foto ${i + 1} von ${files.length} wird gesichert …` : 'Foto wird gesichert …', true);
+    const file = files[i];
+    let bytes = null, small = null;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); small = await shrink(await loadImage(file), 360, true); } catch (e) { console.warn(e); }
+    if (S !== s) return later(files.slice(i));
+    if (!bytes || !small) { tally.unreadable++; continue; }
+    const id = uid(), at = Date.now(), light = { id, t: 'photo', at, up: at, bytes: small };
+    const mime = /^image\//.test(file.type) ? file.type : 'image/jpeg';
+    try { await storePhoto(s, light, { id: id + 'f', t: 'full', mime, bytes }); tally.ok++; }
+    catch (e) {
+      console.warn(e);
+      if (isFull(e)) { tally.full += files.length - i; files = []; } else tally.failed++;
+      if (S !== s) return later(files.slice(i + 1));
+      continue;
+    }
+    if (S !== s) return later(files.slice(i + 1));
+    s.items.set(id, light);
+    const top = stack[stack.length - 1];
+    if (top.refresh) top.refresh();
+  }
+  const { ok, unreadable, failed, full } = tally, lost = unreadable + failed + full;
+  if (!lost) return toast(ok === 1 ? 'Foto gespeichert' : `${ok} Fotos gespeichert`);
+  notice(ok ? 'Nicht alle Fotos wurden gespeichert' : 'Nichts gespeichert',
+    `Gespeichert: ${ok}. Nicht gespeichert: ${lost}.`,
+    full && 'Der Speicher ist voll. Schaffe Platz auf dem iPhone und versuche es noch einmal.',
+    unreadable && `Nicht als Bild lesbar: ${unreadable}.`,
+    failed && `Bei der Kontrolle nach dem Speichern fehlgeschlagen: ${failed}.`,
+    'Lösche die Originale dieser Bilder nicht.');
+}
+const thumb = (s, p) => h('button', { 'aria-label': 'Foto vom ' + when(p.at), onclick: () => push(viewerView(s, p.id)) }, h('img', { src: urlOf(s, p), alt: '', draggable: 'false' }));
+function photosView(s) {
+  const out = h('div');
+  function refresh() {
+    const ps = photos(s);
+    out.className = ps.length ? 'grid' : '';
+    out.replaceChildren(...(ps.length ? ps.map(p => thumb(s, p)) : [h('div', { class: 'blank' }, h('p', {}, 'Noch keine Fotos'), h('button', { class: 'btn main', onclick: () => pick(s, 'photo') }, ic('plus'), 'Fotos hinzufügen'))]));
+  }
+  refresh();
+  return { refresh, el: h('div', { class: 'page solid' }, page('Fotos', iconBtn('plus', 'Fotos hinzufügen', () => pick(s, 'photo'), 'fill')), h('div', { class: 'scroll' }, out)) };
+}
+function viewerView(s, id) {
+  const img = h('img', { alt: 'Foto', draggable: 'false' }), pic = h('div', { class: 'pic' }, img), count = h('h1');
+  let list = photos(s), at = list.findIndex(p => p.id === id), url = null, blob = null, turn = 0;
+  let z = 1, x = 0, y = 0, start = null, lastTap = 0;
+  const pts = new Map();
+  const place = smooth => { img.style.transition = smooth ? 'transform .28s cubic-bezier(.2,.8,.2,1)' : 'none'; img.style.transform = `translate(${x}px,${y}px) scale(${z})`; };
+  const free = () => { if (url) { URL.revokeObjectURL(url); s.urls.delete(url); url = null; } };
+  async function show(dir) {
+    const p = list[at], my = ++turn;
+    count.textContent = `${at + 1} von ${list.length}`;
+    blob = null;
+    let full;
+    try { await queue; full = await fetchItem(s, p.id + 'f'); }
+    catch { if (S === s) toast('Foto konnte nicht geladen werden'); full = p; }
+    if (S !== s || my !== turn) return;
+    free();
+    blob = new Blob([full.bytes], { type: full.mime || 'image/jpeg' });
+    url = URL.createObjectURL(blob); s.urls.add(url);
+    img.src = url; z = 1; x = y = 0; place();
+    anim(img, [{ opacity: 0, translate: `${(dir || 0) * 60}px 0` }, { opacity: 1, translate: '0 0' }], 240);
+  }
+  const step = d => { if (list[at + d]) { at += d; show(d); } else { x = 0; place(true); } };
+  const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const mark = () => { const v = [...pts.values()]; start = { x, y, z, px: v[0].x, py: v[0].y, d: v.length > 1 ? gap() : 0 }; };
+  pic.addEventListener('pointerdown', e => { pic.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); mark(); });
+  pic.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size > 1) z = Math.min(6, Math.max(1, start.z * gap() / start.d));
+    else { x = start.x + e.clientX - start.px; if (z > 1) y = start.y + e.clientY - start.py; }
+    place();
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size) return mark();
+    const dx = e.clientX - start.px, dy = e.clientY - start.py, tap = Math.hypot(dx, dy) < 10;
+    if (tap && Date.now() - lastTap < 320) { z = z > 1 ? 1 : 2.5; x = y = 0; lastTap = 0; return place(true); }
+    if (tap) lastTap = Date.now();
+    if (z <= 1.02) { z = 1; y = 0; if (start.z === 1 && Math.abs(dx) > 60) return step(dx < 0 ? 1 : -1); x = 0; }
+    else {                                    // Bild nicht aus dem Rand schieben lassen
+      const mx = Math.max(0, (img.offsetWidth * z - pic.clientWidth) / 2), my = Math.max(0, (img.offsetHeight * z - pic.clientHeight) / 2);
+      x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+    }
+    place(true);
+  };
+  pic.addEventListener('pointerup', up); pic.addEventListener('pointercancel', up);
+  const remove = () => ask('Foto löschen?', 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => {
+    const p = list[at]; drop(s, p.id, p.id + 'f').catch(() => {});
+    list = photos(s);
+    if (!list.length) return pop();
+    at = Math.min(at, list.length - 1); show();
+  });
+  show();
+  return { leave: () => { turn++; free(); }, el: h('div', { class: 'page viewer' }, pic, h('div', { class: 'bar' }, iconBtn('back', 'Zurück', pop), count,
+    iconBtn('share', 'Foto teilen oder sichern', () => blob && handOut(blob, `Foto-${list[at].id.slice(0, 6)}.${(blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/\W.*/, '')}`)), iconBtn('trash', 'Foto löschen', remove))) };
+}
+async function handOut(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  const url = URL.createObjectURL(blob), a = h('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return true;
+}
+
+/* =====================  Einstellungen  ===================== */
+async function setWallPhoto(s, file) {
+  toast('Hintergrund wird gesetzt …', true);
+  try {
+    const bytes = await shrink(await loadImage(file), 1600);
+    if (S !== s) return park({ slot: s.slot, kind: 'wall', files: [file] });
+    await put(s, { id: 'wall', t: 'wall', bytes }, { ...look(s), wall: 'eigen' });
+    if (S !== s) return;
+    applyLook(); stack[stack.length - 1].refresh?.(); toast('Hintergrund gesetzt');
+  } catch { toast('Das Bild konnte nicht verwendet werden'); }
+}
+function settingsView(s) {
+  const body = h('div', { class: 'scroll' }), state = h('p', { class: 'fine' });
+  (async () => {
+    const keep = await askPersist(), off = 'caches' in window && !!await caches.match('./').catch(() => null);
+    state.textContent = `Dauerhafter Speicher: ${keep ? 'vom Browser zugesagt' : 'nicht zugesagt, mach regelmäßig ein Backup'}. Start ohne Internet: ${off ? 'bereit' : 'noch nicht bereit'}.`;
+  })();
+  const change = patch => { put(s, { ...look(s), ...patch }).catch(() => {}); applyLook(); refresh(); };
+  const act = (icon, title, sub, fn, cls = '') => h('button', { class: 'act ' + cls, onclick: fn }, ic(icon), h('span', {}, title, sub && h('small', {}, sub)));
+  function refresh() {
+    const l = look(s), dark = document.documentElement.dataset.theme === 'dark', own = s.items.get('wall'), pos = body.scrollTop;
+    const ownOn = l.wall === 'eigen' && !!own;
+    body.replaceChildren(
+      h('section', { class: 'sec', style: 'margin-top:4px' }, h('h2', {}, 'Hintergrund'), h('div', { class: 'list walls' },
+        Object.entries(WALLS).map(([k, w]) => h('button', { 'aria-pressed': String(!ownOn && l.wall === k), onclick: () => change({ wall: k }) },
+          h('i', { style: 'background-image:' + hills(...w[dark ? 'd' : 'l']) }), w.n)),
+        h('button', { 'aria-pressed': String(ownOn), onclick: () => pick(s, 'wall') },
+          h('i', { style: own ? `background-image:url(${urlOf(s, own)})` : 'background:var(--surface-2)' }, !own && ic('img')), 'Eigenes'))),
+      h('section', { class: 'sec' }, h('h2', {}, 'Farbe'), h('div', { class: 'list' }, dots(l.color, c => change({ color: c })))),
+      h('section', { class: 'sec' }, h('h2', {}, 'Darstellung'), h('div', { class: 'list' }, h('div', { class: 'seg' },
+        [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, n]) => h('button', { 'aria-pressed': String(l.mode === v), onclick: () => change({ mode: v }) }, n))))),
+      h('section', { class: 'sec' }, h('h2', {}, 'Sicherheit'), h('div', { class: 'list acts' },
+        act('key', 'Code ändern', '', () => push(changeCodeView(s))), act('lock', 'Jetzt sperren', '', lock))),
+      h('section', { class: 'sec' }, h('h2', {}, 'Backup'), h('div', { class: 'list acts' },
+        act('out', 'Backup exportieren', 'Als verschlüsselte Datei mit eigenem Passwort', () => exportSheet(s)),
+        act('into', 'Backup importieren', '', () => pick(s, 'backup')))),
+      h('section', { class: 'sec' }, h('div', { class: 'list acts' }, act('trash', 'Alle Inhalte löschen', '', wipe, 'red'))),
+      h('p', { class: 'fine' }, 'Alles wird verschlüsselt auf diesem Gerät gespeichert und nirgendwohin gesendet. Ein vergessener Code lässt sich nicht zurücksetzen.'), state);
+    body.scrollTop = pos;
+  }
+  const wipe = () => ask('Alle Inhalte löschen?', 'Notizen, Fotos und Links werden endgültig gelöscht. Code und Aussehen bleiben.', 'Alles löschen', async () => {
+    const ids = [...s.items.values()].filter(i => !['set', 'wall'].includes(i.t)).flatMap(i => i.t === 'photo' ? [i.id, i.id + 'f'] : [i.id]);
+    try { await drop(s, ...ids); toast('Inhalte gelöscht'); } catch {}
+  });
+  refresh();
+  return { refresh, el: h('div', { class: 'page solid' }, page('Einstellungen'), body) };
+}
+function changeCodeView(s) {
+  let raw = null, next = null;
+  const pad = makePad({
+    title: 'Aktueller Code', cancel: pop,
+    async onCode(code, p) {
+      if (!raw) {
+        const hit = await attempt(code, s.slot);
+        if (S !== s) return;
+        if (!hit) { if (await pauseLeft()) return lock(); return p.say('Falscher Code'); }
+        raw = hit.raw; return p.ask('Neuer Code');
+      }
+      if (!next) {
+        const clash = await findSlot(code);
+        if (S !== s) return;
+        if (clash && clash.id !== s.slot) return p.say(REFUSED);
+        next = code; return p.ask('Neuen Code wiederholen');
+      }
+      if (code !== next) { next = null; p.ask('Neuer Code'); return p.say('Die Codes stimmen nicht überein.'); }
+      const slot = await wrap(s.slot, code, raw), slots = await kvGet('slots');
+      if (S !== s) return;
+      await kvPut('slots', slots.map(o => o.id === s.slot ? slot : o));
+      if (S !== s) return;
+      pop(); toast('Code geändert');
+    }
+  });
+  return { el: h('div', { class: 'page solid' }, pad.el), leave() { if (raw) raw.fill(0); next = null; } };
+}
+
+/* =====================  Backup  =====================
+   Datei: "ABLAGE1\n" | Runden (4) | Salt (16) | dann je Eintrag: Länge (4) | IV (12) | Geheimtext
+   Der erste Eintrag nennt die Anzahl, die Position ist mitgesichert: Kürzen oder Vertauschen fällt auf. */
+const MAGIC = 'ABLAGE1\n';
+const u32 = n => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n); return b; };
+async function makeBackup(s, pass, progress) {
+  await queue;
+  const keys = [];
+  for (const k of [0, 1]) keys.push(...await tx('readonly', st => st.index('sh').getAllKeys([s.slot, k])));
+  const salt = rnd(16), key = await kdf(pass, salt, ITER), parts = [], sum = { note: 0, photo: 0, link: 0, full: 0, broken: 0 };
+  const box = async (bytes, i) => { const r = await enc(key, bytes, 'backup:' + i); return new Blob([u32(r.ct.length), r.iv, r.ct]); };
+  for (let i = 0; i < keys.length; i++) {
+    if (S !== s) return null;
+    const r = await tx('readonly', st => st.get(keys[i]));
+    let plain;
+    try { plain = await dec(s.key, r, r.s + ':' + r.id); } catch (e) { if (S !== s) return null; sum.broken++; continue; }
+    sum[unpack(plain).t]++;
+    parts.push(await box(plain, parts.length + 1));
+    if (i % 5 === 0) progress(Math.round(i / keys.length * 100));
+  }
+  const head = await box(te.encode(JSON.stringify({ v: 1, n: parts.length })), 0);
+  return { sum, blob: new Blob([te.encode(MAGIC), u32(ITER), salt, head, ...parts], { type: 'application/octet-stream' }) };
+}
+/* Prüft jeden Eintrag, hält aber immer nur einen im Arbeitsspeicher */
+async function openBackup(s, file, pass, progress) {
+  const get = async (a, n) => { const b = new Uint8Array(await file.slice(a, a + n).arrayBuffer()); if (b.length !== n) throw new Error('Datei unvollständig'); return b; };
+  const head = await get(0, 28);
+  const rounds = new DataView(head.buffer).getUint32(8);
+  if (td.decode(head.subarray(0, 8)) !== MAGIC || rounds < 1000 || rounds > 5e6) throw new Error('Kein Backup');
+  const key = await kdf(pass, head.slice(12), rounds);
+  let pos = 28;
+  const raw = async (at, i) => {
+    const len = new DataView((await get(at, 4)).buffer).getUint32(0);
+    if (len > file.size) throw new Error('Datei beschädigt');
+    return { len, bytes: await dec(key, { iv: await get(at + 4, 12), ct: await get(at + 16, len) }, 'backup:' + i) };
+  };
+  const first = await raw(pos, 0), { n } = JSON.parse(td.decode(first.bytes)), list = [];
+  pos += 16 + first.len;
+  for (let i = 1; i <= n; i++) {
+    if (S !== s) return null;
+    const r = await raw(pos, i), item = unpack(r.bytes);
+    if (typeof item.id !== 'string' || !['note', 'photo', 'full', 'link', 'set', 'wall'].includes(item.t)) throw new Error('Unbekannter Eintrag');
+    list.push({ id: item.id, t: item.t, up: item.up || 0, at: pos, i });
+    pos += 16 + r.len;
+    if (i % 5 === 0) progress(Math.round(i / n * 100));
+  }
+  return { list, read: async e => unpack((await raw(e.at, e.i)).bytes) };
+}
+/* Erst kommen die großen Bilder dazu, jedes wird zurückgelesen. Alles andere, auch das Löschen beim Ersetzen,
+   passiert zuletzt in einer einzigen Transaktion. Bricht etwas ab, bleibt der alte Stand erhalten. */
+async function applyBackup(s, b, replace, progress) {
+  await enqueue(async () => {
+    const idsOf = async k => (await tx('readonly', st => st.index('sh').getAllKeys([s.slot, k]))).map(x => x[1]);
+    const oldBig = new Set(await idsOf(1)), oldAll = [...oldBig, ...await idsOf(0)], added = [];
+    const big = b.list.filter(e => e.t === 'full' && (replace || !oldBig.has(e.id)));
+    const light = b.list.filter(e => e.t !== 'full' && (replace ||
+      (!['set', 'wall'].includes(e.t) && !(s.items.has(e.id) && (s.items.get(e.id).up || 0) >= e.up))));
+    const alive = () => { if (S !== s) throw new Error('gesperrt'); };
+    try {
+      for (let i = 0; i < big.length; i++) {
+        alive(); progress(i + 1, big.length);
+        const item = await b.read(big[i]), rec = await seal(s.key, s.slot, item);
+        if (!oldBig.has(item.id)) added.push(item.id);
+        await tx('readwrite', st => { st.put(rec); });
+        if (!sameBytes((await fetchItem(s, item.id)).bytes, item.bytes)) throw new Error('Kopie stimmt nicht überein');
+      }
+      const recs = [];
+      for (const e of light) { alive(); recs.push(await seal(s.key, s.slot, await b.read(e))); }
+      alive();
+      const keep = new Set(b.list.map(e => e.id));
+      await tx('readwrite', st => {
+        if (replace) oldAll.filter(id => !keep.has(id)).forEach(id => st.delete([s.slot, id]));
+        recs.forEach(r => st.put(r));
+      });
+    } catch (e) {
+      if (added.length) await tx('readwrite', st => { added.forEach(id => st.delete([s.slot, id])); }).catch(() => {});
+      throw e;
+    }
+  });
+  if (S !== s) return;
+  s.urls.forEach(u => URL.revokeObjectURL(u)); s.urls.clear();
+  await loadItems(s);
+  if (S !== s) return;
+  applyLook(); stack.forEach(v => v.refresh && v.refresh());
+}
+const passField = label => { const i = h('input', { type: 'password', autocomplete: 'off', autocapitalize: 'off' }); return [i, h('label', {}, label, i)]; };
+function exportSheet(s) {
+  const [a, la] = passField('Passwort, mindestens 10 Zeichen'), [b, lb] = passField('Passwort wiederholen'), err = h('p', { class: 'err', role: 'alert' });
+  const go = h('button', {
+    class: 'btn main', async onclick() {
+      if (a.value.length < 10) { err.textContent = 'Das Passwort ist zu kurz.'; return; }
+      if (a.value !== b.value) { err.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
+      err.textContent = ''; go.disabled = true;
+      try {
+        const made = await makeBackup(s, a.value, p => { go.textContent = `Wird erstellt … ${p} %`; });
+        if (!made || S !== s) return;
+        const { blob, sum } = made, missing = Math.max(sum.broken, sum.photo - sum.full);
+        sh.close();
+        const d = new Date(), pad = n => String(n).padStart(2, '0');
+        const name = `Ablage-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.backup`;
+        // Eigener Schritt, weil iOS das Teilen nur direkt nach einem Tippen erlaubt
+        const done = sheet('Backup ist fertig', h('p', {}, `${name}, ${(blob.size / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB. Wähle am besten „In Dateien sichern“.`),
+          h('p', {}, `Enthalten: Notizen ${sum.note}, Fotos ${Math.min(sum.photo, sum.full)}, Links ${sum.link}.`),
+          missing > 0 && h('p', { class: 'err' }, `Beschädigt und nicht enthalten: ${missing}.`),
+          h('button', { class: 'btn main', onclick: async () => { if (await handOut(blob, name)) done.close(); } }, ic('share'), 'Datei sichern'),
+          h('button', { class: 'btn', onclick: () => done.close() }, 'Schließen'));
+      } catch (e) { console.error(e); err.textContent = 'Das Backup konnte nicht erstellt werden.'; go.disabled = false; go.textContent = 'Backup erstellen'; }
+    }
+  }, 'Backup erstellen');
+  const sh = sheet('Backup exportieren', h('p', {}, 'Ohne dieses Passwort lässt sich die Datei nicht mehr öffnen. Merke es dir gut.'), la, lb, err, go);
+}
+function importSheet(s, file) {
+  const [a, la] = passField('Passwort des Backups'), err = h('p', { class: 'err', role: 'alert' });
+  const go = h('button', {
+    class: 'btn main', async onclick() {
+      err.textContent = ''; go.disabled = true; go.textContent = 'Wird geprüft …';
+      let bk = null;
+      try { bk = await openBackup(s, file, a.value, p => { go.textContent = `Wird geprüft … ${p} %`; }); }
+      catch (e) { err.textContent = 'Falsches Passwort oder keine gültige Backup-Datei.'; }
+      go.disabled = false; go.textContent = 'Öffnen';
+      if (!bk || S !== s) return;
+      sh.close();
+      const n = t => bk.list.filter(r => r.t === t).length;
+      const run = replace => async () => {
+        ch.close(); toast('Wird importiert …', true);
+        try {
+          await applyBackup(s, bk, replace, (i, m) => { if (S === s) toast(`Foto ${i} von ${m} wird importiert. App geöffnet lassen.`, true); });
+          if (S === s) toast('Backup importiert');
+        } catch (e) {
+          console.warn(e);
+          if (S === s) notice('Import hat nicht geklappt', isFull(e) && 'Der Speicher ist voll. Schaffe Platz auf dem iPhone und versuche es noch einmal.', 'Deine bisherigen Inhalte sind unverändert.');
+        }
+      };
+      const ch = sheet('Wie importieren?', h('p', {}, `Im Backup: Notizen ${n('note')}, Fotos ${n('photo')}, Links ${n('link')}.`),
+        h('button', { class: 'btn main', onclick: run(false) }, 'Zu den Inhalten hinzufügen'),
+        h('button', { class: 'btn red', onclick: run(true) }, 'Alle Inhalte ersetzen'),
+        h('button', { class: 'btn', onclick: () => ch.close() }, 'Abbrechen'));
+    }
+  }, 'Öffnen');
+  const sh = sheet('Backup importieren', h('p', {}, file.name), la, err, go);
+}
+
+/* =====================  iPhone-Tastatur und Start  ===================== */
+if (window.visualViewport) {
+  const fit = () => {
+    const kb = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop), px = kb > 80 ? kb + 'px' : '0';
+    $('stage').style.bottom = $('over').style.bottom = px;
+    if (kb > 80) scrollTo(0, 0);
+  };
+  visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit);
+}
+document.addEventListener('gesturestart', e => e.preventDefault());
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(e => console.warn(e));
+boot();
+</script>
+</body>
+</html>
