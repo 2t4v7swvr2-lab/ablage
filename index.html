@@ -131,7 +131,7 @@ span.ib{visibility:hidden}
 .app i{--a:clamp(84px,min(27vw,16dvh),124px);width:var(--a);height:var(--a);border-radius:calc(var(--a)*.27);display:grid;place-items:center;color:#fff;position:relative;overflow:hidden;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 2px 3px rgba(255,255,255,.55),inset 0 -8px 18px rgba(0,0,0,.1),0 14px 30px rgba(15,25,60,.26);transition:transform .35s cubic-bezier(.3,1.7,.5,1),filter .2s}
 .app i::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.38),transparent 46%)}
-.app svg{width:52%;height:52%;stroke-width:1.7;filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
+.app svg{width:52%;height:52%;stroke-width:1.8;filter:drop-shadow(0 1px 3px rgba(0,0,0,.34))}
 .app:active i{transform:scale(.9);filter:brightness(.88);transition:none}
 .dock{flex:none}
 .on-photo .dock .btn{--glass:rgba(20,24,34,.5);--edge:rgba(255,255,255,.28)}
@@ -164,6 +164,23 @@ span.ib{visibility:hidden}
 .blank{padding:17vh 24px 0;text-align:center;color:var(--ink-2);display:grid;gap:18px;justify-items:center}
 .blank .btn{width:auto;padding:0 28px}
 .editor{flex:1;width:100%;max-width:680px;margin:0 auto;border:0;outline:0;resize:none;background:none;padding:10px 22px calc(var(--sb) + 24px);font-size:18px;line-height:1.5}
+
+/* Foto auf einen Ordner ziehen */
+.ghost{position:absolute;left:0;top:0;width:104px;height:104px;margin:-86px 0 0 -52px;pointer-events:none!important;z-index:3}
+.ghost img{width:100%;height:100%;object-fit:cover;border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.38),0 0 0 3px #fff;display:block}
+.ghost b{position:absolute;right:-9px;top:-9px;min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--accent);color:var(--on-accent);font-size:16px;line-height:30px;text-align:center}
+.shelf{position:absolute;left:10px;right:10px;bottom:calc(max(var(--sb),10px));max-width:640px;margin:0 auto;border-radius:34px;padding:12px;background:var(--solid);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);
+  box-shadow:inset 0 0 0 .5px var(--edge),var(--shadow);display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.shelf::-webkit-scrollbar{display:none}
+.shelf .folder{flex:0 0 82px}
+.shelf .folder i{border-radius:22px;padding:5px;margin-bottom:5px;gap:3px;box-shadow:none;background:var(--surface-2)}
+.shelf .folder img{border-radius:10px}
+.shelf .folder b{font-size:13px;text-align:center}
+.shelf .folder span{display:none}
+.folder.hot{transform:scale(1.07)}
+.folder.hot i{outline:4px solid var(--accent-ink);outline-offset:1px;background:color-mix(in srgb,var(--accent) 30%,var(--surface))}
+.lifted{opacity:.35}
+.grid img{pointer-events:none;-webkit-user-drag:none}
 
 /* Fotos und Ordner */
 .sub{font:700 21px/1.2 var(--round);letter-spacing:-.01em;padding:22px 4px 11px}
@@ -474,6 +491,7 @@ async function openSession(hit, e) {
   const s = { slot: hit.id, key: await dataKey(hit.raw), items: new Map(), urls: new Set(), flush: null };
   hit.raw.fill(0);
   await loadItems(s);
+  await wallTints(s);
   if (e !== epoch || document.hidden) return;
   S = s;
   applyLook();
@@ -531,6 +549,47 @@ const WALLS = {
   zitrone: { n: 'Zitrone', l: ['#fffbe0', '#f7efb0', '#ffe566', '#c6f07a', '#ffd08a'], d: ['#121004', '#221f08', '#7a6a0a', '#3f6f14', '#8a4a0c'] },
   tinte: { n: 'Tinte', l: ['#e9ebff', '#cdd4ff', '#a6b4ff', '#b79cff', '#7f9dff'], d: ['#05061a', '#0b0d30', '#2a35b0', '#5a2ab0', '#1b4fb5'] }
 };
+/* Farbton (h) und Buntheit (c) im OKLCH-Farbraum, der Helligkeit so misst, wie das Auge sie sieht */
+function toLch(r, g, b) {
+  [r, g, b] = [r, g, b].map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+  const A = 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .8086757660 * s;
+  return { l: .2104542553 * l + .7936177850 * m - .0040720468 * s, c: Math.hypot(A, B), h: (Math.atan2(B, A) * 180 / Math.PI + 360) % 360 };
+}
+const hueGap = (a, b) => Math.abs((a - b + 540) % 360 - 180);
+// Sucht bis zu vier kräftige, unterschiedliche Farbtöne im Bild
+function tintsOf(img) {
+  const n = 56, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  c.width = c.height = n; x.drawImage(img, 0, 0, n, n);
+  const d = x.getImageData(0, 0, n, n).data, bins = Array.from({ length: 36 }, () => ({ w: 0, c: 0, x: 0, y: 0 }));
+  let colored = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const p = toLch(d[i], d[i + 1], d[i + 2]);
+    if (p.c < .035 || p.l < .12 || p.l > .97) continue;      // Grau, fast Schwarz und fast Weiß haben keinen Farbton
+    const b = bins[Math.floor(p.h / 10) % 36], a = p.h * Math.PI / 180;
+    colored++; b.w += p.c; b.c += p.c * p.c; b.x += Math.cos(a) * p.c; b.y += Math.sin(a) * p.c;
+  }
+  if (colored < n * n * .04) return [{ c: .018, h: 260 }];
+  const found = [], total = bins.reduce((s, b) => s + b.w, 0);
+  for (const b of bins.filter(b => b.w > total * .025).sort((p, q) => q.w - p.w)) {
+    const h = (Math.atan2(b.y, b.x) * 180 / Math.PI + 360) % 360;
+    if (found.length < 4 && found.every(f => hueGap(f.h, h) > 26)) found.push({ c: +(b.c / b.w).toFixed(3), h: Math.round(h) });
+  }
+  return found;
+}
+async function wallTints(s) {                         // für eigene Fotos, die vor dieser Version gesetzt wurden
+  const own = s.items.get('wall');
+  if (own && !own.tints) try { own.tints = tintsOf(await loadImage(new Blob([own.bytes], { type: 'image/jpeg' }))); } catch (e) { console.warn(e); }
+}
+// Vier Verläufe für die App-Icons. Die Helligkeit hängt nicht vom Hintergrund ab, damit die Symbole immer erkennbar bleiben.
+function iconColors(tints) {
+  return [0, 1, 2, 3].map(i => {
+    const t = tints[i % tints.length], again = Math.floor(i / tints.length);
+    const h = t.h + [0, 26, -26, 48][again], c = t.c < .03 ? .02 : Math.min(.17, Math.max(.09, t.c * 1.25)), l = [0, -.07, .04, -.11][again];
+    if (c > .03 && h > 48 && h < 118) return [`oklch(${(.86 + l * .6).toFixed(3)} ${c.toFixed(3)} ${h.toFixed(0)})`, `oklch(${(.68 + l * .6).toFixed(3)} ${Math.max(c, .15).toFixed(3)} ${(h - 22).toFixed(0)})`];  // Gelb wird dunkel schnell bräunlich
+    return [`oklch(${(.73 + l).toFixed(3)} ${c.toFixed(3)} ${h.toFixed(0)})`, `oklch(${(.52 + l).toFixed(3)} ${c.toFixed(3)} ${(h + 14).toFixed(0)})`];
+  });
+}
 function ink(hex) {                                   // lesbare Schrift auf farbigem Grund
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
   return .2126 * r + .7152 * g + .0722 * b > .27 ? '#14171a' : '#ffffff';
@@ -550,7 +609,10 @@ function applyLook() {
     if (own) { wall.className = 'photo'; wall.style.backgroundImage = `url(${urlOf(S, own)})`; top = '#000000'; }
     else { const p = (WALLS[l.wall] || WALLS.kueste)[dark ? 'd' : 'l']; wall.style.backgroundImage = mesh(...p); top = p[0]; }
     $('stage').classList.toggle('on-photo', !!own);
-  } else { root.style.removeProperty('--accent'); root.style.removeProperty('--on-accent'); }
+    const tints = own ? own.tints : (WALLS[l.wall] || WALLS.kueste).l.slice(2).map(x => toLch(...[1, 3, 5].map(i => parseInt(x.substr(i, 2), 16))));
+    iconColors(tints && tints.length ? tints : [toLch(...[1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)))])
+      .forEach(([a, b], i) => { root.style.setProperty(`--i${i}a`, a); root.style.setProperty(`--i${i}b`, b); });
+  } else { root.style.removeProperty('--accent'); root.style.removeProperty('--on-accent'); for (let i = 0; i < 4; i++) { root.style.removeProperty(`--i${i}a`); root.style.removeProperty(`--i${i}b`); } }
   document.querySelector('meta[name=theme-color]').content = top;
 }
 darkMq.addEventListener('change', () => { applyLook(); });
@@ -782,14 +844,14 @@ function toast(text, stay) {
 /* =====================  Home-Bildschirm  ===================== */
 function homeView(s) {
   const date = h('div', { class: 'date' });
-  const app = (name, icon, colors, view) => {
-    const i = h('i', { style: `background:linear-gradient(155deg,${colors})` }, ic(icon));
+  const app = (name, icon, n, view) => {
+    const i = h('i', { style: `background:linear-gradient(155deg,var(--i${n}a),var(--i${n}b))` }, ic(icon));
     return h('button', { class: 'app', onclick: () => push(view(s), true, i) }, i, h('span', {}, name));
   };
   const el = h('div', { class: 'page home' }, date,
     h('div', { class: 'apps' },
-      app('Notizen', 'note', '#ffd34d,#ff8a1f', notesView), app('Fotos', 'pics', '#4fd8ff,#3b6bff', x => photosView(x, null)),
-      app('Links', 'link', '#5ff0b0,#0fa38f', linksView), app('Einstellungen', 'gear', '#a9b3c6,#535d73', settingsView)),
+      app('Notizen', 'note', 0, notesView), app('Fotos', 'pics', 1, x => photosView(x, null)),
+      app('Links', 'link', 2, linksView), app('Einstellungen', 'gear', 3, settingsView)),
     h('div', { class: 'dock' }, h('button', { class: 'btn', onclick: lock }, ic('lock'), 'Sperren')));
   function refresh() {
     const now = new Date();
@@ -1041,18 +1103,84 @@ function folderSheet(s, folder, done) {
 }
 const act = (icon, title, sub, fn, color = 'var(--accent)', cls = '') =>
   h('button', { class: 'act ' + cls, onclick: fn }, h('i', { style: 'background:' + color }, ic(icon)), h('span', {}, title, sub && h('small', {}, sub)));
+async function moveTo(s, ids, folder, done) {
+  try { await movePhotos(s, ids, folder); } catch { return; }
+  if (S !== s) return;
+  toast(`${countText(ids.length)} ${folder ? `nach „${s.items.get(folder).name}“ verschoben` : 'aus dem Ordner genommen'}`); done();
+}
+/* Gedrückt halten hebt ein Foto an. Wer sich vorher bewegt, scrollt ganz normal. */
+let drag = null;
+function holdToDrag(el, begin) {
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => {
+    if (e.button || drag || !e.isPrimary) return;
+    const x = e.clientX, y = e.clientY;
+    const stop = () => { clearTimeout(timer); for (const n of ['pointermove', 'pointerup', 'pointercancel']) removeEventListener(n, check); };
+    const check = m => { if (m.type !== 'pointermove' || Math.hypot(m.clientX - x, m.clientY - y) > 9) stop(); };
+    const timer = setTimeout(() => { stop(); if (el.isConnected) begin(x, y, e.pointerId); }, 380);
+    for (const n of ['pointermove', 'pointerup', 'pointercancel']) addEventListener(n, check);
+  });
+}
+function startDrag({ x, y, pointer, tile, count, targets, scroller, onDrop, onEnd }) {
+  const x0 = x, y0 = y;
+  let hot = null, armed = false;
+  const ghost = h('div', { class: 'ghost' }, h('img', { src: tile.querySelector('img').src, alt: '' }), count > 1 && h('b', {}, count));
+  const shelf = h('div', { class: 'shelf' }, targets);
+  // Die Leiste kommt nur, wenn die Ordner auf der Seite gerade nicht alle zu sehen sind.
+  const view = scroller.getBoundingClientRect(), onPage = [...scroller.querySelectorAll('[data-drop]')].map(e => e.getBoundingClientRect());
+  shelf.hidden = onPage.length > 0 && onPage.every(b => b.top >= view.top - 8 && b.bottom <= view.bottom + 8);
+  $('over').append(shelf, ghost);
+  tile.classList.add('lifted');
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+  const place = () => { ghost.style.transform = `translate(${x}px,${y}px)`; };
+  const look = () => {
+    const t = armed && document.elementFromPoint(x, y), next = t ? t.closest('[data-drop]') : null;
+    if (next === hot) return;
+    if (hot) hot.classList.remove('hot');
+    if (hot = next) hot.classList.add('hot');
+  };
+  const move = e => {
+    if (e.pointerId !== pointer) return;
+    x = e.clientX; y = e.clientY; armed ||= Math.hypot(x - x0, y - y0) > 28; place(); look();
+  };
+  function roll() {                             // am Rand weiterscrollen, während man festhält
+    if (!drag) return;
+    const s = shelf.getBoundingClientRect(), top = view.top, low = shelf.hidden ? view.bottom : s.top;
+    if (armed && y > low) shelf.scrollLeft += x < s.left + 56 ? -7 : x > s.right - 56 ? 7 : 0;
+    else if (armed) scroller.scrollTop += y < top + 60 && y < y0 - 20 ? -11 : y > low - 46 && y > y0 + 20 ? 9 : 0;
+    look(); requestAnimationFrame(roll);
+  }
+  function end(e) {
+    if (e && e.pointerId !== pointer) return;
+    if (!drag) return;
+    drag = null;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    const hit = e && e.type === 'pointerup' ? hot : null;
+    if (hot) hot.classList.remove('hot');
+    tile.classList.remove('lifted');
+    const b = (hit || tile).getBoundingClientRect(), o = { duration: calm.matches ? 1 : 240, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' };
+    ghost.animate([{ transform: ghost.style.transform, opacity: 1 }, { transform: `translate(${b.left + b.width / 2}px,${b.top + b.height / 2 + 34}px) scale(${hit ? .25 : 1})`, opacity: hit ? .2 : .6 }], o).onfinish = () => ghost.remove();
+    shelf.animate([{ transform: 'none' }, { transform: 'translateY(130%)' }], o).onfinish = () => shelf.remove();
+    onEnd();
+    if (hit) onDrop(hit.dataset.drop);
+  }
+  drag = { end };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  anim(shelf, [{ transform: 'translateY(130%)' }, { transform: 'none' }], 320);
+  anim(ghost.firstChild, [{ transform: 'scale(.7)' }, { transform: 'scale(1)' }], 260);
+  place(); requestAnimationFrame(roll);
+}
+// Verhindert beim Ziehen das Scrollen. Muss von Anfang an angemeldet sein, sonst ignoriert Safari es.
+document.addEventListener('touchmove', e => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
 function moveSheet(s, ids, done) {
   const now = new Set(ids.map(id => s.items.get(id)).filter(Boolean).map(p => folderOf(s, p)));
   const only = now.size === 1 ? [...now][0] : undefined;         // aktueller Ordner ist kein sinnvolles Ziel
-  const go = async (f, label) => {
-    try { await movePhotos(s, ids, f); } catch { return; }
-    if (S === s) { toast(`${countText(ids.length)} ${label}`); done(); }
-  };
+  const go = f => moveTo(s, ids, f, done);
   const list = folders(s).filter(f => f.id !== only);
   const sh = sheet(`${countText(ids.length)} verschieben`,
-    h('div', { class: 'list acts' }, list.map(f => act('folder', f.name, countText(photosIn(s, f.id).length), () => { sh.close(); go(f.id, `nach „${f.name}“ verschoben`); })),
-      only !== null && act('pics', 'Aus dem Ordner nehmen', '', () => { sh.close(); go(null, 'aus dem Ordner genommen'); }, '#6b7690'),
-      act('plus', 'Neuer Ordner', '', () => { sh.close(); folderSheet(s, null, id => go(id, `nach „${s.items.get(id).name}“ verschoben`)); }, '#0fa38f')),
+    h('div', { class: 'list acts' }, list.map(f => act('folder', f.name, countText(photosIn(s, f.id).length), () => { sh.close(); go(f.id); })),
+      only !== null && act('pics', 'Aus dem Ordner nehmen', '', () => { sh.close(); go(null); }, '#6b7690'),
+      act('plus', 'Neuer Ordner', '', () => { sh.close(); folderSheet(s, null, go); }, '#0fa38f')),
     h('button', { class: 'btn', onclick: () => sh.close() }, 'Abbrechen'));
 }
 function folderMenu(s, id, refresh) {
@@ -1072,6 +1200,7 @@ function folderMenu(s, id, refresh) {
 }
 function photosView(s, where) {
   const body = h('div', { class: 'scroll' });
+  let missed = false, dragged = 0;
   let chosen = null;                                   // Menge der ausgewählten Fotos oder null
   const choose = h('button', { class: 'ib pill', onclick: () => { chosen = chosen ? null : new Set(); refresh(); } });
   const more = where && iconBtn('more', 'Ordner bearbeiten', () => folderMenu(s, where, refresh));
@@ -1090,20 +1219,32 @@ function photosView(s, where) {
   function tile(p) {
     const b = h('button', {
       'aria-label': 'Foto vom ' + when(p.at), 'aria-pressed': chosen ? String(chosen.has(p.id)) : null, onclick() {
+        if (drag || Date.now() - dragged < 350) return;      // Loslassen nach dem Ziehen ist kein Tippen
         if (!chosen) return push(viewerView(s, p.id, where));
         chosen.has(p.id) ? chosen.delete(p.id) : chosen.add(p.id);
         b.setAttribute('aria-pressed', String(chosen.has(p.id))); paint();
       }
     }, h('img', { src: urlOf(s, p), alt: '', draggable: 'false' }));
+    holdToDrag(b, (x, y, pointer) => {
+      const ids = chosen && chosen.has(p.id) ? [...chosen] : [p.id], done = () => { chosen = null; refresh(); };
+      startDrag({
+        x, y, pointer, tile: b, count: ids.length, scroller: body,
+        targets: [where && plain('pics', 'Ohne Ordner', { 'data-drop': 'none' }), ...folders(s).filter(f => f.id !== where).map(folderTile), plain('plus', 'Neuer Ordner', { 'data-drop': 'new' })].filter(Boolean),
+        onEnd() { dragged = Date.now(); if (missed) { missed = false; if (S === s) refresh(); } },
+        onDrop(to) { to === 'new' ? folderSheet(s, null, id => moveTo(s, ids, id, done)) : moveTo(s, ids, to === 'none' ? null : to, done); }
+      });
+    });
     return b;
   }
+  const plain = (icon, name, props) => h('button', { class: 'folder', ...props }, h('i', { class: 'none' }, ic(icon)), h('b', {}, name));
   function folderTile(f) {
     const ps = photosIn(s, f.id), top = ps.slice(0, ps.length < 4 ? 1 : 4);
-    return h('button', { class: 'folder', onclick: () => push(photosView(s, f.id)) },
+    return h('button', { class: 'folder', 'data-drop': f.id, onclick: () => chosen ? toast('Zieh die Fotos hierher oder tippe auf „Verschieben“') : push(photosView(s, f.id)) },
       h('i', { class: ps.length ? (top.length === 1 ? 'one' : '') : 'none' }, ps.length ? top.map(p => h('img', { src: urlOf(s, p), alt: '', draggable: 'false' })) : ic('folder')),
       h('b', {}, f.name), h('span', {}, countText(ps.length)));
   }
   function refresh() {
+    if (drag) { missed = true; return; }                // die Kachel unter dem Finger darf nicht verschwinden
     const ps = photosIn(s, where), fs = where ? [] : folders(s), total = where ? ps.length : photos(s).length, pos = body.scrollTop;
     if (chosen) { const here = new Set(ps.map(p => p.id)); chosen.forEach(id => here.has(id) || chosen.delete(id)); if (!ps.length) chosen = null; }
     choose.hidden = !ps.length; choose.textContent = chosen ? 'Fertig' : 'Auswählen';
@@ -1112,16 +1253,17 @@ function photosView(s, where) {
     paint();
     const kids = [];
     if (total && !chosen) kids.push(h('button', { class: 'btn main playall', onclick: () => push(playerView(s, null, where || undefined)) }, ic('play'), fs.length ? 'Alle als Video abspielen' : 'Als Video abspielen'));
-    if (!where && !chosen && total + fs.length) kids.push(h('h2', { class: 'sub' }, 'Ordner'), h('div', { class: 'folders' }, fs.map(folderTile),
-      h('button', { class: 'folder', onclick: () => folderSheet(s, null, refresh) }, h('i', { class: 'none' }, ic('plus')), h('b', {}, 'Neuer Ordner'))));
-    if (ps.length) { if (!chosen) kids.push(h('h2', { class: 'sub' }, fs.length ? 'Ohne Ordner' : where ? countText(ps.length) : 'Alle Fotos')); kids.push(h('div', { class: 'grid' + (chosen ? ' choose' : '') }, ps.map(tile))); }
+    if (!where && total + fs.length) kids.push(h('h2', { class: 'sub' }, 'Ordner'), h('div', { class: 'folders' }, fs.map(folderTile),
+      !chosen && plain('plus', 'Neuer Ordner', { 'data-drop': 'new', onclick: () => folderSheet(s, null, refresh) })));
+    if (ps.length) { if (!chosen || !where) kids.push(h('h2', { class: 'sub' }, fs.length ? 'Ohne Ordner' : where ? countText(ps.length) : 'Alle Fotos')); kids.push(h('div', { class: 'grid' + (chosen ? ' choose' : '') }, ps.map(tile))); }
+    if (ps.length) kids.push(h('p', { class: 'fine' }, 'Tipp: Halte ein Foto gedrückt und zieh es auf einen Ordner.'));
     else if (where || !fs.length) kids.push(h('div', { class: 'blank' }, h('p', {}, where ? 'Dieser Ordner ist leer' : 'Noch keine Fotos'),
       h('button', { class: 'btn main', onclick: () => pick(s, 'photo', where) }, ic('plus'), 'Fotos hinzufügen')));
     body.replaceChildren(...kids);
     body.scrollTop = pos;
   }
   refresh();
-  return { refresh, el };
+  return { refresh, el, stop() { if (drag) drag.end(); }, leave() { if (drag) drag.end(); } };
 }
 function viewerView(s, id, where) {
   const img = h('img', { alt: 'Foto', draggable: 'false' }), pic = h('div', { class: 'pic' }, img), count = h('h1');
@@ -1306,9 +1448,9 @@ async function handOut(blob, name) {
 async function setWallPhoto(s, file) {
   toast('Hintergrund wird gesetzt …', true);
   try {
-    const bytes = await shrink(await loadImage(file), 1600);
+    const img = await loadImage(file), tints = tintsOf(img), bytes = await shrink(img, 1600);
     if (S !== s) return park({ slot: s.slot, kind: 'wall', files: [file] });
-    await put(s, { id: 'wall', t: 'wall', bytes }, { ...look(s), wall: 'eigen' });
+    await put(s, { id: 'wall', t: 'wall', tints, bytes }, { ...look(s), wall: 'eigen' });
     if (S !== s) return;
     applyLook(); stack[stack.length - 1].refresh?.(); toast('Hintergrund gesetzt');
   } catch { toast('Das Bild konnte nicht verwendet werden'); }
@@ -1458,6 +1600,7 @@ async function applyBackup(s, b, replace, progress) {
   if (S !== s) return;
   s.urls.forEach(u => URL.revokeObjectURL(u)); s.urls.clear();
   await loadItems(s);
+  await wallTints(s);
   if (S !== s) return;
   applyLook(); stack.forEach(v => v.refresh && v.refresh());
 }
