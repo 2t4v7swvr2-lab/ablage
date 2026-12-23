@@ -56,7 +56,7 @@ textarea:focus-visible{outline:none}
 #over>*{pointer-events:auto}
 
 /* Glas: durchscheinend, mit heller Lichtkante */
-.dock .btn,.pickbar,.toast,.sheet,.ib{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);
+.pickbar,.toast,.sheet,.ib{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);
   box-shadow:inset 0 0 0 .5px var(--edge),inset 0 1px 0 var(--edge),var(--shadow)}
 
 /* ---------- Code-Feld ---------- */
@@ -95,7 +95,7 @@ textarea:focus-visible{outline:none}
   .pad{flex-direction:row;align-items:center;max-width:760px;padding:var(--st) max(24px,env(safe-area-inset-left)) var(--sb);gap:20px}
   .keys{--k:clamp(44px,18dvh,76px);gap:clamp(6px,2.6dvh,12px) 18px}
 }
-@media (max-height:600px) and (orientation:portrait){.badge{display:none}}
+@media (max-height:600px) and (orientation:portrait){.badge{display:none}.now{font-size:44px}.pad-top{gap:4px}.bars{margin:6px 0 0}}
 .note-screen{height:100%;overflow:auto;padding:calc(var(--st) + 40px) 26px calc(var(--sb) + 26px);max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .note-screen h1{font:700 32px/1.12 var(--round);letter-spacing:-.02em;text-wrap:balance}
 .note-screen ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:n}
@@ -121,21 +121,13 @@ span.ib{visibility:hidden}
 .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 16px calc(var(--sb) + 28px)}
 .scroll>*{max-width:640px;margin-inline:auto}
 
-/* Home-Bildschirm */
-.home{align-items:center;padding:calc(var(--st) + 5dvh) 24px calc(var(--sb) + 22px);overflow-y:auto}
-.date{text-align:center;font:700 clamp(38px,11.5vw,54px)/1.04 var(--round);letter-spacing:-.03em}
-.date small{display:block;font:600 19px/1.5 var(--round);letter-spacing:0;opacity:.72}
-.on-photo .home{color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.45)}
-.apps{margin:auto;display:grid;grid-template-columns:repeat(2,auto);gap:clamp(18px,4dvh,38px) clamp(34px,13vw,64px);padding:22px 0}
-.app{display:grid;justify-items:center;gap:10px;font-weight:600;font-size:16px;border-radius:30px}
+/* App-Icons */
+.home{align-items:center}
 .app i{--a:clamp(84px,min(27vw,16dvh),124px);width:var(--a);height:var(--a);border-radius:calc(var(--a)*.27);display:grid;place-items:center;color:#fff;position:relative;overflow:hidden;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 2px 3px rgba(255,255,255,.55),inset 0 -8px 18px rgba(0,0,0,.1),0 14px 30px rgba(15,25,60,.26);transition:transform .35s cubic-bezier(.3,1.7,.5,1),filter .2s}
 .app i::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.38),transparent 46%)}
 .app svg{width:52%;height:52%;stroke-width:1.8;filter:drop-shadow(0 1px 3px rgba(0,0,0,.34))}
 .app:active i{transform:scale(.9);filter:brightness(.88);transition:none}
-.dock{flex:none}
-.on-photo .dock .btn{--glass:rgba(20,24,34,.5);--edge:rgba(255,255,255,.28)}
-.dock .btn{border-radius:30px;min-height:58px;padding:0 34px}
 
 .btn{min-height:56px;padding:0 20px;border-radius:28px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--surface-2);transition:transform .3s cubic-bezier(.3,1.7,.5,1),opacity .2s;width:100%;text-align:center}
 .btn:active{transform:scale(.96);transition:none}
@@ -274,6 +266,127 @@ span.ib{visibility:hidden}
 .err{color:var(--danger)!important;font-weight:600}
 .err:empty{display:none}
 .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 96px);background:var(--solid);padding:14px 22px;border-radius:26px;font-weight:600;width:max-content;max-width:calc(100% - 40px);text-align:center;pointer-events:none!important}
+/* Home-Bildschirm wie auf einem Handy */
+.home{padding:calc(var(--st) + 14px) 18px calc(var(--sb) + 14px);overflow-y:auto;gap:clamp(12px,2.2dvh,22px)}
+.home>*{width:100%;max-width:440px;flex:none}
+.on-photo .home{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.widgets{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.widget{height:clamp(112px,19dvh,166px);border-radius:30px;padding:14px 16px;text-align:left;color:var(--ink);text-shadow:none;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);box-shadow:inset 0 0 0 .5px var(--edge),inset 0 1px 0 var(--edge),var(--shadow);display:flex;flex-direction:column;min-width:0;transition:transform .3s cubic-bezier(.3,1.7,.5,1)}
+.widget:active{transform:scale(.96)}
+.widget small{font-weight:600;font-size:14px;color:var(--accent-ink)}
+.widget b{font:600 clamp(42px,7dvh,60px)/1 var(--round);letter-spacing:-.03em}
+.widget span{margin-top:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:15px;color:var(--ink-2)}
+.widget.face{align-items:center;justify-content:center;padding:8px}
+.widget.face svg{width:100%;height:100%;stroke:none}
+.apps{margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,2.1dvh,22px) 6px}
+.app{display:grid;justify-items:center;align-content:start;gap:6px;font-weight:500;font-size:12px;line-height:1.25;border-radius:20px;min-width:0;position:relative}
+.app i{--a:clamp(52px,min(16vw,8.2dvh),70px);font-style:normal}
+.app>span:not(.badge-n){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app i svg{width:58%;height:58%}
+.app .day{display:grid;justify-items:center;line-height:1;position:relative;z-index:1}
+.app .day small{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.app .day b{font:500 31px/1 var(--round)}
+.badge-n{position:absolute;top:-6px;left:calc(50% + 17px);min-width:22px;height:22px;border-radius:11px;padding:0 6px;background:#e5322b;color:#fff;font-size:13px;font-weight:600;line-height:22px;text-align:center;text-shadow:none;z-index:2}
+.app.hot i{outline:3px solid #fff;outline-offset:3px}
+.lifted.app{opacity:.3}
+.ghost.icon{width:72px;height:72px;margin:-56px 0 0 -36px}
+.ghost.icon i{--a:72px}
+.home>.gap{flex:1 0 0;min-height:0}
+.quick{display:flex;justify-content:center;gap:10px}
+.quick .ib{height:44px}
+.quick .ib:last-child{width:44px}
+.quick .pill{font-size:15px;gap:7px;display:flex;align-items:center}
+.quick svg{width:19px;height:19px}
+.quick .ib,.dock{color:var(--ink);text-shadow:none}
+.dock{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:14px 8px 12px;border-radius:36px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);box-shadow:inset 0 0 0 .5px var(--edge),inset 0 1px 0 var(--edge),var(--shadow)}
+.now{font:600 clamp(52px,17vw,78px)/1 var(--round);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.nowday{font-weight:600;font-size:17px;margin-bottom:clamp(4px,2dvh,18px)}
+
+/* Gemeinsames der kleinen Apps */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 17px;border-radius:22px;background:var(--surface);font-weight:600;box-shadow:inset 0 0 0 .5px var(--edge)}
+.chips button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.sheet select,.sheet textarea{width:100%;border-radius:20px;border:0;background:var(--surface-2);padding:0 18px;font-size:17px;color:var(--ink);height:54px;-webkit-appearance:none;appearance:none}
+.sheet textarea{height:92px;padding:14px 18px;resize:none}
+.sheet input[type=date],.sheet input[type=time]{min-width:0;display:block;text-align:left}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two>*{min-width:0}
+.line{display:flex;align-items:center;gap:13px;width:100%;min-height:58px;padding:8px 12px;border-radius:20px;text-align:left}
+button.line:active{background:var(--press)}
+.line>div,.line>button.txt{flex:1;min-width:0;text-align:left}
+.line b,.line small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line b{font-weight:600}
+.line small{color:var(--ink-2);font-size:14px}
+.line small.late-due{color:var(--danger)}
+.line .side{font:500 25px/1 var(--round);font-variant-numeric:tabular-nums}
+.x{width:44px;height:44px;display:grid;place-items:center;flex:none;color:var(--ink-2);border-radius:50%}
+.x svg{width:20px;height:20px}
+.face-l{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(color-mix(in srgb,var(--accent) 60%,white),var(--accent));color:var(--on-accent);font-weight:600}
+.face-l.big{width:112px;height:112px;font-size:42px;margin:6px auto 12px}
+.title2{text-align:center;font:700 28px/1.2 var(--round);letter-spacing:-.02em;margin-bottom:18px;overflow-wrap:anywhere}
+.doit{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.doit a{display:grid;justify-items:center;gap:5px;padding:13px 4px;border-radius:22px;background:var(--surface);color:var(--accent-ink);text-decoration:none;font-weight:600;font-size:14px;box-shadow:inset 0 0 0 .5px var(--edge)}
+.doit a:not([href]){opacity:.35}
+/* Kalender */
+.mon{display:flex;align-items:center;gap:6px;padding:2px 0 8px}
+.mon b{flex:1;text-align:center;font:650 19px/1.2 var(--round)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 6px;margin-bottom:16px}
+.cal small{text-align:center;color:var(--ink-2);font-weight:600;font-size:13px;padding:4px 0 6px}
+.cal button{height:46px;border-radius:50%;display:grid;place-items:center;position:relative;font-size:18px;width:46px;max-width:100%;margin:1px auto}
+.cal button.out{opacity:.32}
+.cal button.today{color:var(--accent-ink);font-weight:700;box-shadow:inset 0 0 0 2px currentColor}
+.cal button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.cal button.has::after{content:"";position:absolute;bottom:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
+/* Erinnerungen */
+.tick{width:44px;height:44px;margin:-4px -8px;display:grid;place-items:center;flex:none}
+.tick i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink-2);display:grid;place-items:center;color:var(--on-accent)}
+.tick svg{width:17px;height:17px;stroke-width:3;opacity:0}
+.tick[aria-checked=true] i{background:var(--accent);box-shadow:none}
+.tick[aria-checked=true] svg{opacity:1}
+.done b{text-decoration:line-through;color:var(--ink-2);font-weight:400}
+/* Rechner und Telefon */
+.calc{flex:1;display:flex;flex-direction:column;justify-content:flex-end;max-width:460px;width:100%;margin:0 auto;padding:0 18px calc(var(--sb) + 18px);min-height:0}
+.show{text-align:right;font:300 clamp(48px,19vw,86px)/1.1 var(--round);letter-spacing:-.03em;overflow:hidden;white-space:nowrap;padding:0 8px 8px;font-variant-numeric:tabular-nums}
+.sum{text-align:right;color:var(--ink-2);min-height:1.5em;padding:0 12px;overflow:hidden;white-space:nowrap;direction:rtl;font-size:19px}
+.sum bdi{direction:ltr}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.5dvh,13px)}
+.cgrid button{height:clamp(46px,min(19vw,10dvh),84px);border-radius:42px;font:500 29px/1 var(--round);background:var(--surface);box-shadow:inset 0 0 0 .5px var(--edge),0 4px 14px rgba(20,35,80,.07);transition:transform .25s cubic-bezier(.3,1.7,.5,1),filter .2s;display:grid;place-items:center}
+.cgrid button:active,.dial button:active{transform:scale(.92);filter:brightness(.88);transition:none}
+.cgrid .fn{background:var(--surface-2)}
+.cgrid .op{background:var(--accent);color:var(--on-accent)}
+.cgrid .op[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dial{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:clamp(8px,1.8dvh,16px) 26px}
+.dial button,.dial a{--k:clamp(54px,min(21vw,10.4dvh),84px);width:var(--k);height:var(--k);border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 .5px var(--edge),0 4px 14px rgba(20,35,80,.07);font:400 32px/1 var(--round);display:grid;place-content:center;justify-items:center;color:inherit}
+.dial small{font-size:10px;font-weight:700;letter-spacing:.14em;line-height:1.2;min-height:1.2em}
+.dial .call{background:#23a94c;color:#fff}
+.dial .call svg{width:34px;height:34px}
+.dial .none{background:none;box-shadow:none}
+.num{text-align:center;font:500 36px/1.2 var(--round);min-height:1.2em;overflow:hidden;white-space:nowrap}
+.who{text-align:center;color:var(--ink-2);min-height:1.5em;margin-bottom:12px}
+/* Uhr */
+.clock{font:300 clamp(56px,20vw,92px)/1.1 var(--round);letter-spacing:-.03em;text-align:center;font-variant-numeric:tabular-nums;padding:34px 0 26px}
+.uhr .seg{margin-bottom:16px;grid-template-columns:repeat(3,1fr)}
+.laps .line{min-height:46px;font-variant-numeric:tabular-nums}
+.ring{width:min(76vw,290px);aspect-ratio:1;margin:18px auto 24px;position:relative;display:grid;place-items:center;font:300 58px/1 var(--round);font-variant-numeric:tabular-nums}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);stroke-width:5}
+.compass{width:min(82vw,330px);aspect-ratio:1;margin:14px auto;position:relative}
+.compass svg{width:100%;height:100%;stroke:none}
+.level{width:150px;height:150px;border-radius:50%;margin:16px auto;position:relative;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line)}
+.level::before{content:"";position:absolute;inset:50px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink-2)}
+.level i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;background:var(--accent)}
+.level.ok i{background:#23a94c}
+/* Sprachmemos */
+.rec{flex:none;padding:12px 16px calc(var(--sb) + 18px);display:grid;justify-items:center;gap:8px;font-variant-numeric:tabular-nums;font-weight:600}
+.rec button{width:76px;height:76px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--ink);display:grid;place-items:center}
+.rec i{width:60px;height:60px;border-radius:50%;background:#e5322b;transition:all .3s}
+.rec.on i{width:30px;height:30px;border-radius:9px}
+.rec.on span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e5322b;margin-right:8px;animation:blink 1s infinite alternate}
+@keyframes blink{to{opacity:.2}}
+audio{width:100%;height:44px;display:block}
+.ext{width:44px;height:50px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;text-transform:uppercase;overflow:hidden}
+.peek{max-height:38dvh;overflow:auto;border-radius:20px;background:var(--surface-2)}
+.peek img{display:block;max-width:100%;margin:auto}
+.peek pre{margin:0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 ui-monospace,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media (prefers-reduced-transparency:reduce){:root{--glass:#fff;--solid:#fff;--surface:#fff}:root[data-theme=dark]{--glass:#2a2e3a;--solid:#1d2029;--surface:#1a1d26}}
 </style>
@@ -286,6 +399,7 @@ span.ib{visibility:hidden}
 <!-- Bleiben fest im Dokument, damit eine Auswahl auch eine Sperre übersteht -->
 <input type="file" id="pickImg" accept="image/*,video/*" multiple hidden>
 <input type="file" id="pickFile" hidden>
+<input type="file" id="pickCam" accept="image/*,video/*" capture="environment" hidden>
 
 <script>
 'use strict';
@@ -327,6 +441,14 @@ const ICONS = {
   folder: '<path d="M3.500 8V7a2.500 2.500 0 0 1 2.500-2.500h3.500l2.500 2.500h6A2.500 2.500 0 0 1 20.500 9.500v7A2.500 2.500 0 0 1 18 19H6a2.500 2.500 0 0 1-2.500-2.500z"/>',
   move: '<path d="M3.500 8V7a2.500 2.500 0 0 1 2.500-2.500h3.500l2.500 2.500h6A2.500 2.500 0 0 1 20.500 9.500v7A2.500 2.500 0 0 1 18 19H6a2.500 2.500 0 0 1-2.500-2.500zM9 13h6M12.800 10.600L15.200 13l-2.400 2.400"/>',
   pen: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="3.500"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
+  todo: '<path d="M10.500 7H20M10.500 12H20M10.500 17H20"/><path d="M5 7h.01M5 12h.01M5 17h.01" stroke-width="3.600"/>', person: '<circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/>',
+  calc: '<rect x="5" y="3.500" width="14" height="17" rx="3.500"/><path d="M8.500 7.500h7"/><path d="M8.800 12h.01M12 12h.01M15.200 12h.01M8.800 16h.01M12 16h.01M15.200 16h.01" stroke-width="2.600"/>',
+  file: '<path d="M7 3.500h6.500L19 9v9a2.500 2.500 0 0 1-2.500 2.500H7A2.500 2.500 0 0 1 4.500 18V6A2.500 2.500 0 0 1 7 3.500zM13.500 3.500V9H19"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
+  book: '<path d="M6.500 4H18a1.500 1.500 0 0 1 1.500 1.500v13A1.500 1.500 0 0 1 18 20H6.500A2 2 0 0 1 4.500 18V6a2 2 0 0 1 2-2zM8.500 4v16M12 9h4"/>', compass: '<circle cx="12" cy="12" r="8.500"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/>',
+  phone: '<path d="M7.500 4l2.200 4.500-2 1.800a12 12 0 0 0 6 6l1.800-2L20 16.500V19a1.500 1.500 0 0 1-1.600 1.500C11 20 4 13 3.500 5.600A1.500 1.500 0 0 1 5 4z"/>', camera: '<path d="M4 8.500A2.500 2.500 0 0 1 6.500 6H8l1.500-2h5L16 6h1.500A2.500 2.500 0 0 1 20 8.500v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500z"/><circle cx="12" cy="12.500" r="3.500"/>',
+  chat: '<path d="M12 4.500c4.700 0 8.500 3 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-3-.4L5 20l.8-3.400A6.500 6.500 0 0 1 3.500 11.500c0-4 3.800-7 8.500-7z"/>', mail: '<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="M4.500 8l7.500 5.500L19.500 8"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20"/>', close: '<path d="M7 7l10 10M17 7L7 17"/>', check: '<path d="M6 12.500l4 4 8-9"/>',
   img: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M4 17l5-5 4 4 2.500-2.500L20 17"/>'
 };
 function ic(name, cls) {
@@ -504,7 +626,7 @@ async function openSession(hit, e) {
   await loadItems(s);
   await wallTints(s);
   if (e !== epoch || document.hidden) return;
-  S = s;
+  S = s; watchTimer(s);
   applyLook();
   $('stage').replaceChildren(); stack.length = 0;
   push(homeView(s), false);
@@ -526,7 +648,7 @@ function lock() {
   const s = S;
   if (s) {
     stack.forEach(v => v.stop && v.stop());
-    document.querySelectorAll('video').forEach(silence);     // sonst liefe der Ton nach dem Sperren weiter
+    document.querySelectorAll('video,audio').forEach(silence);     // sonst liefe der Ton nach dem Sperren weiter
     if (s.flush) s.flush();          // offene Notiz noch wegschreiben
     S = null;
     enqueue(() => { s.key = null; s.items.clear(); });
@@ -592,11 +714,11 @@ async function wallTints(s) {                         // für eigene Fotos, die 
   const own = s.items.get('wall');
   if (own && !own.tints) try { own.tints = tintsOf(await loadImage(new Blob([own.bytes], { type: 'image/jpeg' }))); } catch (e) { console.warn(e); }
 }
-// Vier Verläufe für die App-Icons. Die Helligkeit hängt nicht vom Hintergrund ab, damit die Symbole immer erkennbar bleiben.
+// Verläufe für die App-Icons. Die Helligkeit hängt nicht vom Hintergrund ab, damit die Symbole immer erkennbar bleiben.
 function iconColors(tints) {
-  return [0, 1, 2, 3].map(i => {
-    const t = tints[i % tints.length], again = Math.floor(i / tints.length);
-    const h = t.h + [0, 26, -26, 48][again], c = t.c < .03 ? .02 : Math.min(.17, Math.max(.09, t.c * 1.25)), l = [0, -.07, .04, -.11][again];
+  return APPS.map((_, i) => {
+    const t = tints[i % tints.length], again = Math.floor(i / tints.length) % 8;
+    const h = t.h + [0, 26, -26, 13, -13, 38, -38, 6][again], c = t.c < .03 ? .02 : Math.min(.17, Math.max(.09, t.c * 1.25)), l = [0, -.07, .04, -.03, .02, -.09, -.05, .05][again];
     if (c > .03 && h > 48 && h < 118) return [`oklch(${(.86 + l * .6).toFixed(3)} ${c.toFixed(3)} ${h.toFixed(0)})`, `oklch(${(.68 + l * .6).toFixed(3)} ${Math.max(c, .15).toFixed(3)} ${(h - 22).toFixed(0)})`];  // Gelb wird dunkel schnell bräunlich
     return [`oklch(${(.73 + l).toFixed(3)} ${c.toFixed(3)} ${h.toFixed(0)})`, `oklch(${(.52 + l).toFixed(3)} ${c.toFixed(3)} ${(h + 14).toFixed(0)})`];
   });
@@ -623,14 +745,20 @@ function applyLook() {
     const tints = own ? own.tints : (WALLS[l.wall] || WALLS.kueste).l.slice(2).map(x => toLch(...[1, 3, 5].map(i => parseInt(x.substr(i, 2), 16))));
     iconColors(tints && tints.length ? tints : [toLch(...[1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)))])
       .forEach(([a, b], i) => { root.style.setProperty(`--i${i}a`, a); root.style.setProperty(`--i${i}b`, b); });
-  } else { root.style.removeProperty('--accent'); root.style.removeProperty('--on-accent'); for (let i = 0; i < 4; i++) { root.style.removeProperty(`--i${i}a`); root.style.removeProperty(`--i${i}b`); } }
+  } else { root.style.removeProperty('--accent'); root.style.removeProperty('--on-accent'); for (let i = 0; i < APPS.length; i++) { root.style.removeProperty(`--i${i}a`); root.style.removeProperty(`--i${i}b`); } }
   document.querySelector('meta[name=theme-color]').content = top;
 }
 darkMq.addEventListener('change', () => { applyLook(); });
 
 /* =====================  Ziffernblock  ===================== */
 let activePad = null;
-function makePad({ title, sub, cancel, onCode }) {
+function timeHead() {
+  const t = h('div', { class: 'now' }), d = h('div', { class: 'nowday' }), el = h('div', { class: 'timehead' }, t, d);
+  const draw = () => { const n = new Date(); t.textContent = n.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); d.textContent = n.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  draw(); const i = setInterval(() => el.isConnected || !el.dataset.on ? (el.dataset.on = el.isConnected ? '1' : el.dataset.on || '', draw()) : clearInterval(i), 1000);
+  return el;
+}
+function makePad({ title, sub, cancel, onCode, clock }) {
   let code = '', busy = false, off = false, timer = 0, lastDown = 0;
   const bars = h('div', { class: 'bars', role: 'img' }, [0, 1, 2, 3, 4, 5].map(i => h('i', { style: `--i:${i}` })));
   const hT = h('h1', {}, title), pS = h('p', {}, sub || ''), msg = h('div', { class: 'pad-msg', role: 'alert' });
@@ -662,7 +790,7 @@ function makePad({ title, sub, cancel, onCode }) {
     return b;
   };
   const el = h('div', { class: 'pad' },
-    h('div', { class: 'pad-top' }, h('div', { class: 'badge' }, ic('lock')), hT, pS, bars, msg),
+    h('div', { class: 'pad-top' }, clock ? timeHead() : h('div', { class: 'badge' }, ic('lock')), hT, pS, bars, msg),
     h('div', { class: 'keys' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => key(String(n), String(n))),
       cancel ? key('Abbrechen', 'cancel', { class: 'small' }) : h('button', { disabled: true, 'aria-hidden': 'true', tabindex: -1 }),
       key('0', '0'), key(ic('del'), 'x', { 'aria-label': 'Letzte Ziffer löschen' })));
@@ -698,7 +826,7 @@ function showLockContent(el) { $('lock').hidden = false; $('lock').replaceChildr
 async function showUnlock() {
   screen = 'unlock';
   const pad = makePad({
-    title: 'Code eingeben',
+    title: 'Code eingeben', clock: true,
     async onCode(code, p) {
       const e = epoch, hit = await attempt(code);
       if (e !== epoch) return;
@@ -853,23 +981,527 @@ function toast(text, stay) {
 }
 
 /* =====================  Home-Bildschirm  ===================== */
-function homeView(s) {
-  const date = h('div', { class: 'date' });
-  const app = (name, icon, n, view) => {
-    const i = h('i', { style: `background:linear-gradient(155deg,var(--i${n}a),var(--i${n}b))` }, ic(icon));
-    return h('button', { class: 'app', onclick: () => push(view(s), true, i) }, i, h('span', {}, name));
+/* =====================  Kleine Apps: Gemeinsames  ===================== */
+const two = n => String(n).padStart(2, '0');
+const iso = (d = new Date()) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+const fromIso = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+const longDay = t => fromIso(t).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: fromIso(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+const sizeText = n => n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
+const solid = (head, ...kids) => h('div', { class: 'page solid' }, head, ...kids);
+const blank = (text, label, fn) => h('div', { class: 'blank' }, h('p', {}, text), label && h('button', { class: 'btn main', onclick: fn }, ic('plus'), label));
+// Führt etwas regelmäßig aus, solange das Element zu sehen ist
+function live(el, fn, ms) { fn(); const t = setInterval(() => el.isConnected ? fn() : clearInterval(t), ms); return () => clearInterval(t); }
+
+// Fertig gespeichert, eventuell erst nach Sperren und erneutem Öffnen derselben Umgebung
+function landed(s, light) { if (S && S.slot === s.slot) { S.items.set(light.id, light); if (S !== s) stack.at(-1)?.refresh?.(); } }
+
+/* Ein Formular für Termine, Kontakte, Erinnerungen und Namen */
+function formSheet({ title, item, fields, save, remove }) {
+  const inputs = {}, err = h('p', { class: 'err', role: 'alert' });
+  const make = f => {
+    const base = { 'aria-label': f.label, placeholder: f.hint || '', autocomplete: 'off' };
+    const el = f.type === 'select' ? h('select', base, f.options.map(([v, n]) => h('option', { value: v }, n)))
+      : f.type === 'area' ? h('textarea', base) : h('input', { ...base, type: f.type || 'text', maxlength: f.type === 'date' || f.type === 'time' ? null : 200 });
+    if (f.type === 'select') [...el.options].forEach((o, i) => { o.value = f.options[i][0]; });
+    el.value = item && item[f.k] !== undefined ? item[f.k] : f.start || '';
+    if (f.type === 'select' && el.selectedIndex < 0) el.selectedIndex = 0;
+    inputs[f.k] = el;
+    return h('label', {}, f.label, el);
   };
-  const el = h('div', { class: 'page home' }, date,
-    h('div', { class: 'apps' },
-      app('Notizen', 'note', 0, notesView), app('Fotos', 'pics', 1, x => photosView(x, null)),
-      app('Links', 'link', 2, linksView), app('Einstellungen', 'gear', 3, settingsView)),
-    h('div', { class: 'dock' }, h('button', { class: 'btn', onclick: lock }, ic('lock'), 'Sperren')));
+  const kids = fields.map(f => Array.isArray(f) ? h('div', { class: 'two' }, f.map(make)) : make(f));
+  const sh = sheet(title, ...kids, err,
+    h('button', {
+      class: 'btn main', onclick() {
+        const v = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value.trim()]));
+        const miss = fields.flat().find(f => f.need && !v[f.k]);
+        if (miss) { err.textContent = `Bitte ausfüllen: ${miss.label}.`; inputs[miss.k].focus(); return; }
+        sh.close(); save(v);
+      }
+    }, 'Speichern'),
+    remove && h('button', { class: 'btn red', onclick: () => { sh.close(); remove(); } }, 'Löschen'),
+    h('button', { class: 'btn', onclick: () => sh.close() }, 'Abbrechen'));
+  if (!item || !item.id) Object.values(inputs)[0].focus({ preventScroll: true });
+}
+const saveItem = (s, item, base, v) => put(s, { ...(item && item.id ? item : { id: uid(), at: Date.now(), ...base }), ...v, up: Date.now() }).catch(() => {});
+
+/* =====================  Kalender  ===================== */
+const dayNo = t => { const [y, m, d] = t.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+function happens(e, day) {
+  if (day < e.date) return false;
+  if (day === e.date || e.rep === 'day') return true;
+  if (e.rep === 'week') return (dayNo(day) - dayNo(e.date)) % 7 === 0;
+  if (e.rep === 'month') return day.slice(8) === e.date.slice(8);
+  return e.rep === 'year' && day.slice(5) === e.date.slice(5);
+}
+function eventsOn(s, day) {
+  const births = all(s, 'contact').filter(c => c.bday && c.bday.slice(5) === day.slice(5) && day >= c.bday)
+    .map(c => ({ title: `Geburtstag: ${c.name}`, time: '', note: day.slice(0, 4) > c.bday.slice(0, 4) ? `wird ${day.slice(0, 4) - c.bday.slice(0, 4)}` : '', birth: c }));
+  return [...births, ...all(s, 'event').filter(e => happens(e, day)).sort((a, b) => (a.time || '').localeCompare(b.time || ''))];
+}
+function eventSheet(s, e, day, done) {
+  formSheet({
+    title: e ? 'Termin bearbeiten' : 'Neuer Termin', item: e || { date: day },
+    fields: [{ k: 'title', label: 'Titel', need: true }, [{ k: 'date', label: 'Datum', type: 'date', need: true }, { k: 'time', label: 'Uhrzeit', type: 'time' }],
+      { k: 'rep', label: 'Wiederholen', type: 'select', options: [['', 'Nie'], ['day', 'Täglich'], ['week', 'Wöchentlich'], ['month', 'Monatlich'], ['year', 'Jährlich']] }, { k: 'note', label: 'Notiz', type: 'area' }],
+    save: v => { saveItem(s, e, { t: 'event' }, v); done(v.date); },
+    remove: e && (() => { drop(s, e.id).catch(() => {}); done(day); })
+  });
+}
+function calendarView(s, start) {
+  let sel = start || iso(), y = +sel.slice(0, 4), m = +sel.slice(5, 7) - 1;
+  const grid = h('div', { class: 'list cal' }), name = h('b'), list = h('div');
+  const go = day => { sel = day; y = +day.slice(0, 4); m = +day.slice(5, 7) - 1; refresh(); };
+  const turn = d => { const n = new Date(y, m + d, 1); y = n.getFullYear(); m = n.getMonth(); refresh(); };
   function refresh() {
-    const now = new Date();
-    date.replaceChildren(h('small', {}, now.toLocaleDateString('de-DE', { weekday: 'long' })), now.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }));
+    name.textContent = new Date(y, m, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+    const lead = (new Date(y, m, 1).getDay() + 6) % 7, weeks = Math.ceil((lead + new Date(y, m + 1, 0).getDate()) / 7), today = iso();
+    grid.replaceChildren(...['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => h('small', {}, d)), ...Array.from({ length: weeks * 7 }, (_, i) => {
+      const d = new Date(y, m, 1 - lead + i), t = iso(d), n = eventsOn(s, t).length;
+      return h('button', { class: [d.getMonth() !== m && 'out', t === today && 'today', n && 'has'].filter(Boolean).join(' '), 'aria-pressed': String(t === sel), 'aria-label': longDay(t) + (n ? `, ${n} Einträge` : ''), onclick: () => go(t) }, d.getDate());
+    }));
+    const es = eventsOn(s, sel);
+    list.replaceChildren(h('h2', { class: 'sub', style: 'padding-top:4px' }, longDay(sel)), es.length ? h('div', { class: 'list' }, es.map(e =>
+      h('button', { class: 'line', onclick: () => e.birth ? push(contactView(s, e.birth.id)) : eventSheet(s, e, sel, go) }, h('div', {}, h('b', {}, e.title), (e.note || e.rep) && h('small', {}, [e.rep && 'Wiederholt sich', e.note].filter(Boolean).join(', '))), h('small', {}, e.time ? `${e.time} Uhr` : 'Ganztägig')))) : h('p', { class: 'empty' }, 'Keine Termine'));
   }
   refresh();
-  return { el, refresh };
+  return { refresh, el: solid(page('Kalender', h('button', { class: 'ib pill', onclick: () => go(iso()) }, 'Heute'), iconBtn('plus', 'Neuer Termin', () => eventSheet(s, null, sel, go), 'fill')),
+    h('div', { class: 'scroll' }, h('div', { class: 'mon' }, iconBtn('back', 'Voriger Monat', () => turn(-1)), name, iconBtn('chev', 'Nächster Monat', () => turn(1))), grid, list)) };
+}
+
+/* =====================  Erinnerungen  ===================== */
+const dueCount = s => all(s, 'todo').filter(t => !t.done && t.due && t.due <= iso()).length;
+function todoView(s) {
+  const body = h('div', { class: 'scroll' });
+  let old = false;
+  const edit = t => formSheet({
+    title: t ? 'Erinnerung bearbeiten' : 'Neue Erinnerung', item: t, fields: [{ k: 'text', label: 'Was ist zu tun?', need: true }, { k: 'due', label: 'Fällig am', type: 'date' }],
+    save: v => { saveItem(s, t, { t: 'todo', done: false }, v); refresh(); }, remove: t && (() => { drop(s, t.id).catch(() => {}); refresh(); })
+  });
+  const row = t => {
+    const tick = h('button', { class: 'tick', role: 'checkbox', 'aria-checked': String(!!t.done), 'aria-label': `${t.text} erledigt`, onclick() {
+      const now = s.items.get(t.id) || t; tick.setAttribute('aria-checked', String(!now.done));
+      put(s, { ...now, done: !now.done, up: Date.now() }).catch(() => {}); setTimeout(() => el.isConnected && refresh(), 350);
+    } }, h('i', {}, ic('check')));
+    return h('div', { class: 'line' + (t.done ? ' done' : '') }, tick, h('button', { class: 'txt', style: 'color:inherit;font-weight:400;padding:0', onclick: () => edit(s.items.get(t.id) || t) }, h('b', {}, t.text), t.due && h('small', { class: !t.done && t.due < iso() ? 'late-due' : '' }, t.due === iso() ? 'Heute' : longDay(t.due))));
+  };
+  function refresh() {
+    const ts = all(s, 'todo'), open = ts.filter(t => !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || a.at - b.at), done = ts.filter(t => t.done).sort((a, b) => b.up - a.up);
+    body.replaceChildren(...[!ts.length && blank('Noch keine Erinnerungen', 'Erinnerung anlegen', () => edit()), open.length > 0 && h('div', { class: 'list' }, open.map(row)), ts.length > 0 && !open.length && h('p', { class: 'empty' }, 'Alles erledigt'),
+      done.length > 0 && h('button', { class: 'txt', onclick: () => { old = !old; refresh(); } }, old ? 'Erledigte ausblenden' : `Erledigte anzeigen (${done.length})`), old && done.length > 0 && h('div', { class: 'list' }, done.map(row))].filter(Boolean));
+  }
+  const el = solid(page('Erinnerungen', iconBtn('plus', 'Neue Erinnerung', () => edit(), 'fill')), body);
+  refresh();
+  return { refresh, el };
+}
+
+/* =====================  Kontakte und Telefon  ===================== */
+const telOf = t => (t || '').replace(/[^\d+*#]/g, '').replace(/#/g, '%23');
+const initials = n => n.trim().split(/\s+/).map(w => [...w][0]).filter((_, i, a) => !i || i === a.length - 1).join('').toUpperCase();
+const contacts = s => all(s, 'contact').sort((a, b) => a.name.localeCompare(b.name, 'de'));
+const contactSheet = (s, c, done) => formSheet({
+  title: c && c.id ? 'Kontakt bearbeiten' : 'Neuer Kontakt', item: c,
+  fields: [{ k: 'name', label: 'Name', need: true }, { k: 'phone', label: 'Telefon', type: 'tel' }, { k: 'mail', label: 'E-Mail', type: 'email' }, { k: 'bday', label: 'Geburtstag', type: 'date' }, { k: 'note', label: 'Notiz', type: 'area' }],
+  save: v => { saveItem(s, c, { t: 'contact' }, v); done(); }
+});
+function contactsView(s) {
+  const q = h('input', { class: 'search', type: 'search', placeholder: 'Kontakte durchsuchen', 'aria-label': 'Kontakte durchsuchen', autocomplete: 'off', oninput: () => refresh() }), out = h('div');
+  function refresh() {
+    const cs = contacts(s), t = q.value.trim().toLowerCase(), groups = new Map();
+    q.hidden = !cs.length;
+    for (const c of cs.filter(c => `${c.name} ${c.phone} ${c.mail}`.toLowerCase().includes(t))) {
+      const l = c.name[0].normalize('NFD')[0].toUpperCase(), k = /[A-Z]/.test(l) ? l : '#';
+      groups.has(k) ? groups.get(k).push(c) : groups.set(k, [c]);
+    }
+    out.replaceChildren(...(!cs.length ? [blank('Noch keine Kontakte', 'Kontakt anlegen', () => contactSheet(s, null, refresh))] : groups.size ? [...groups].flatMap(([k, g]) => [h('h2', { class: 'sub' }, k),
+      h('div', { class: 'list' }, g.map(c => h('button', { class: 'line', onclick: () => push(contactView(s, c.id)) }, h('span', { class: 'face-l' }, initials(c.name)), h('div', {}, h('b', {}, c.name), c.phone && h('small', {}, c.phone)))))]) : [h('p', { class: 'empty' }, 'Nichts gefunden')]));
+  }
+  refresh();
+  return { refresh, el: solid(page('Kontakte', iconBtn('plus', 'Neuer Kontakt', () => contactSheet(s, null, refresh), 'fill')), h('div', { class: 'scroll' }, q, out)) };
+}
+function contactView(s, id) {
+  const body = h('div', { class: 'scroll' });
+  const link = (icon, name, href) => h('a', { href: href || null }, ic(icon), name);
+  function refresh() {
+    const c = s.items.get(id);
+    if (!c) return;
+    const tel = telOf(c.phone), mail = /^[^\s@]+@[^\s@]+$/.test(c.mail || '') ? 'mailto:' + encodeURIComponent(c.mail).replace('%40', '@') : null;
+    const facts = [['Telefon', c.phone], ['E-Mail', c.mail], ['Geburtstag', c.bday && fromIso(c.bday).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })], ['Notiz', c.note]].filter(f => f[1]);
+    body.replaceChildren(h('div', { class: 'face-l big' }, initials(c.name)), h('h2', { class: 'title2' }, c.name),
+      h('div', { class: 'doit' }, link('phone', 'Anrufen', tel && 'tel:' + tel), link('chat', 'Nachricht', tel && 'sms:' + tel), link('mail', 'E-Mail', mail)),
+      ...(facts.length ? [h('div', { class: 'list' }, facts.map(([k, v]) => h('div', { class: 'line' }, h('div', {}, h('small', {}, k), h('b', { style: 'white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text' }, v)))))] : []));
+  }
+  refresh();
+  return { refresh, el: solid(page('', h('button', { class: 'ib pill', onclick: () => contactSheet(s, s.items.get(id), refresh) }, 'Bearbeiten'),
+    iconBtn('trash', 'Kontakt löschen', () => ask('Kontakt löschen?', 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => { drop(s, id).catch(() => {}); pop(); }))), body) };
+}
+function phoneView(s) {
+  let n = '';
+  const num = h('div', { class: 'num', role: 'status' }), who = h('div', { class: 'who' }), call = h('a', { class: 'call', 'aria-label': 'Anrufen' }, ic('phone'));
+  const add = h('button', { class: 'none', 'aria-label': 'Als Kontakt speichern', onclick: () => n && contactSheet(s, { phone: n }, draw) }, ic('person')), del = h('button', { class: 'none', 'aria-label': 'Letzte Ziffer löschen', onclick: () => { n = n.slice(0, -1); draw(); } }, ic('del'));
+  function draw() {
+    num.textContent = n; add.style.visibility = del.style.visibility = n ? '' : 'hidden';
+    n ? call.setAttribute('href', 'tel:' + telOf(n)) : call.removeAttribute('href');
+    const flat = x => telOf(x).replace(/^(\+49|0049)/, '0'), hit = n.length > 2 && contacts(s).find(c => c.phone && flat(c.phone).startsWith(flat(n)));
+    who.textContent = hit ? hit.name : '';
+  }
+  const keys = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']];
+  draw();
+  return { refresh: draw, el: solid(page('Telefon', h('button', { class: 'ib pill', onclick: () => push(contactsView(s)) }, 'Kontakte')), h('div', { class: 'calc', style: 'justify-content:center' }, num, who,
+    h('div', { class: 'dial' }, keys.map(([k, l]) => {
+      let t = 0;
+      return h('button', { 'aria-label': k, onclick: () => { if (t === -1) { t = 0; return; } if (n.length < 32) n += k; draw(); },
+        ...(k === '0' && { onpointerdown: () => { t = setTimeout(() => { n += '+'; t = -1; draw(); }, 550); }, onpointerup: () => { if (t !== -1) clearTimeout(t); }, onpointercancel: () => { clearTimeout(t); t = 0; } }) }, k, h('small', {}, l));
+    }), add, call, del))) };
+}
+
+/* =====================  Rechner  ===================== */
+const OPS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => b === 0 ? NaN : a / b };
+function reckon(list) {                       // Punkt vor Strich
+  const t = [...list];
+  for (const set of ['×÷', '+−']) for (let i = 1; i < t.length;) set.includes(t[i]) ? t.splice(i - 1, 3, OPS[t[i]](t[i - 1], t[i + 1])) : i += 2;
+  return Number.isFinite(t[0]) ? +t[0].toPrecision(12) : NaN;
+}
+function numText(x) {
+  if (x === 'NaN') return 'Fehler';
+  if (/e/.test(x)) return x.replace('.', ',').replace('e+', 'e');
+  const [a, b] = x.replace('-', '').split('.');
+  return (x[0] === '-' ? '-' : '') + a.replace(/\B(?=(\d{3})+$)/g, '.') + (b !== undefined ? ',' + b : '');
+}
+function calcView() {
+  let cur = '0', list = [], fresh = true, shown = '';
+  const out = h('div', { class: 'show', role: 'status' }), sum = h('div', { class: 'sum' }), keys = {};
+  function draw() {
+    const t = numText(cur); out.textContent = t; out.style.fontSize = t.length > 8 ? `${Math.max(26, 19 * 8.4 / t.length / 100 * Math.min(innerWidth, 460))}px` : '';
+    sum.replaceChildren(h('bdi', {}, shown || list.map(x => typeof x === 'number' ? numText(String(x)) : x).join(' ')));
+    for (const o in OPS) keys[o].setAttribute('aria-pressed', String(fresh && list.at(-1) === o));
+    keys.C.textContent = cur === '0' && !list.length ? 'AC' : 'C';
+  }
+  function press(k) {
+    if (cur === 'NaN' && k !== 'C') { cur = '0'; list = []; fresh = true; }
+    if (/\d/.test(k)) { if (fresh) { cur = k; fresh = false; if (!list.length) shown = ''; } else if (cur.replace(/\D/g, '').length < 12) cur = cur === '0' ? k : cur === '-0' ? '-' + k : cur + k; }
+    else if (k === ',') { if (fresh) { cur = '0.'; fresh = false; if (!list.length) shown = ''; } else if (!cur.includes('.')) cur += '.'; }
+    else if (k === 'C') { cur = '0'; list = []; fresh = true; shown = ''; }
+    else if (k === 'x') { if (!fresh) { cur = cur.slice(0, -1); if (!cur || cur === '-') cur = '0'; } }
+    else if (k === '±') cur = cur[0] === '-' ? cur.slice(1) : cur === '0' ? cur : '-' + cur;
+    else if (k === '%') { cur = String(+(Number(cur) / 100).toPrecision(12)); fresh = true; if (list.length) fresh = false; }
+    else if (k === '=') { if (list.length) { const l = [...list, Number(cur)]; shown = l.map(x => typeof x === 'number' ? numText(String(x)) : x).join(' ') + ' ='; cur = String(reckon(l)); list = []; fresh = true; } }
+    else { shown = ''; if (fresh && list.length) list[list.length - 1] = k; else list.push(Number(cur), k); fresh = true; }
+    draw();
+  }
+  const rows = [['C', 'fn'], ['±', 'fn'], ['%', 'fn'], ['÷', 'op'], ['7'], ['8'], ['9'], ['×', 'op'], ['4'], ['5'], ['6'], ['−', 'op'], ['1'], ['2'], ['3'], ['+', 'op'], ['0'], [','], ['x'], ['=', 'op']];
+  const el = solid(page('Rechner'), h('div', { class: 'calc' }, sum, out, h('div', { class: 'cgrid' }, rows.map(([k, c]) => keys[k] = h('button', { class: c || '', 'aria-label': { x: 'Löschen', '±': 'Vorzeichen', C: 'Alles löschen' }[k], onclick: () => press(k) }, k === 'x' ? ic('del') : k)))));
+  draw();
+  return { el };
+}
+
+/* =====================  Uhr  ===================== */
+const CITIES = { 'Europe/Berlin': 'Berlin', 'Europe/London': 'London', 'Europe/Paris': 'Paris', 'Europe/Madrid': 'Madrid', 'Europe/Rome': 'Rom', 'Europe/Athens': 'Athen', 'Europe/Istanbul': 'Istanbul', 'Europe/Moscow': 'Moskau', 'Europe/Kyiv': 'Kiew', 'Africa/Cairo': 'Kairo', 'Africa/Johannesburg': 'Johannesburg', 'Asia/Dubai': 'Dubai', 'Asia/Kolkata': 'Neu-Delhi', 'Asia/Bangkok': 'Bangkok', 'Asia/Singapore': 'Singapur', 'Asia/Hong_Kong': 'Hongkong', 'Asia/Shanghai': 'Shanghai', 'Asia/Tokyo': 'Tokio', 'Asia/Seoul': 'Seoul', 'Australia/Sydney': 'Sydney', 'Pacific/Auckland': 'Auckland', 'America/New_York': 'New York', 'America/Chicago': 'Chicago', 'America/Denver': 'Denver', 'America/Los_Angeles': 'Los Angeles', 'America/Toronto': 'Toronto', 'America/Mexico_City': 'Mexiko-Stadt', 'America/Sao_Paulo': 'São Paulo', 'America/Argentina/Buenos_Aires': 'Buenos Aires', 'Atlantic/Reykjavik': 'Reykjavík', 'Pacific/Honolulu': 'Honolulu' };
+const clockItem = s => s.items.get('clock') || { id: 'clock', t: 'clock', sw: { acc: 0, start: 0, laps: [] }, tm: null };
+let sound = null;
+function readySound() { try { sound ||= new (window.AudioContext || window.webkitAudioContext)(); sound.resume(); } catch {} }   // nur bei einem Tippen erlaubt
+function ring() {
+  if (!sound) return;
+  for (let i = 0; i < 6; i++) { const o = sound.createOscillator(), g = sound.createGain(), t = sound.currentTime + i * .45; o.frequency.value = i % 2 ? 880 : 1175; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .38); o.connect(g).connect(sound.destination); o.start(t); o.stop(t + .4); }
+}
+function watchTimer(s) {                      // läuft in jeder App weiter, solange nicht gesperrt ist
+  let told = 0;                               // Speichern dauert kurz, gemeldet wird trotzdem nur einmal
+  const t = setInterval(() => {
+    if (S !== s) return clearInterval(t);
+    const c = clockItem(s);
+    if (!c.tm || c.tm.end > Date.now() || c.tm.end === told) return;
+    told = c.tm.end;
+    const late = Date.now() - c.tm.end > 4000, at = new Date(c.tm.end).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    put(s, { ...c, tm: null }).catch(() => {}); if (!late) ring();
+    notice('Timer abgelaufen', late ? `Er war um ${at} Uhr zu Ende.` : 'Die Zeit ist um.');
+  }, 250);
+}
+function hands(d, cls = '') {
+  const t = document.createElement('template'), m = d.getMinutes() * 6 + d.getSeconds() / 10, hr = d.getHours() % 12 * 30 + m / 12;
+  t.innerHTML = `<svg viewBox="0 0 100 100" class="${cls}" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="var(--face,none)"/>${Array.from({ length: 12 }, (_, i) => `<rect x="49" y="6" width="${i % 3 ? 1.6 : 2.8}" height="${i % 3 ? 5 : 8}" rx="1" fill="currentColor" transform="rotate(${i * 30} 50 50)"/>`).join('')}<rect x="47.8" y="24" width="4.4" height="30" rx="2.2" fill="currentColor" transform="rotate(${hr} 50 50)"/><rect x="48.4" y="12" width="3.2" height="42" rx="1.6" fill="currentColor" transform="rotate(${m} 50 50)"/><g transform="rotate(${d.getSeconds() * 6} 50 50)"><rect x="49.300" y="10" width="1.400" height="48" fill="var(--sec,#ff6a3d)"/></g><circle cx="50" cy="50" r="3" fill="var(--sec,#ff6a3d)"/></svg>`;
+  return t.content.firstChild;
+}
+function clockView(s) {
+  let tab = clockItem(s).tm ? 2 : clockItem(s).sw.start ? 1 : 0, len = 300;
+  const body = h('div', { class: 'scroll uhr' });
+  const save = p => put(s, { ...clockItem(s), ...p }).catch(() => {});
+  const dur = (ms, cs) => { const t = Math.max(0, ms), sec = Math.floor(t / 1000), hh = Math.floor(sec / 3600); return `${hh ? hh + ':' : ''}${two(Math.floor(sec / 60) % 60)}:${two(sec % 60)}${cs ? ',' + two(Math.floor(t / 10) % 100) : ''}`; };
+  const world = () => {
+    const list = h('div'), cities = look(s).cities || ['America/New_York', 'Asia/Tokyo'], set = c => { put(s, { ...look(s), cities: c }).catch(() => {}); refresh(); };
+    const here = d => Math.round((new Date(d.toLocaleString('en-US', { timeZone: 'UTC' })) - d) / 6e4);
+    const rows = [null, ...cities].map(z => {
+      const time = h('span', { class: 'side' }), info = h('small');
+      return { z, time, info, el: h('div', { class: 'line' }, h('div', {}, h('b', {}, z ? CITIES[z] || z : 'Hier'), info), time, z && h('button', { class: 'x', 'aria-label': `${CITIES[z] || z} entfernen`, onclick: () => set(cities.filter(c => c !== z)) }, ic('close'))) };
+    });
+    list.append(h('div', { class: 'list' }, rows.map(r => r.el)), h('div', { style: 'height:14px' }), h('button', { class: 'btn', onclick() {
+      const sh = sheet('Stadt hinzufügen', h('div', { class: 'list' }, Object.entries(CITIES).filter(([z]) => !cities.includes(z)).sort((a, b) => a[1].localeCompare(b[1], 'de')).map(([z, n]) => h('button', { class: 'line', onclick: () => { sh.close(); set([...cities, z]); } }, h('b', {}, n)))), h('button', { class: 'btn', onclick: () => sh.close() }, 'Abbrechen'));
+    } }, ic('plus'), 'Stadt hinzufügen'));
+    live2(list, () => { const d = new Date(); rows.forEach(r => { const o = r.z ? { timeZone: r.z } : {}; r.time.textContent = d.toLocaleTimeString('de-DE', { ...o, hour: '2-digit', minute: '2-digit' });
+      const diff = r.z ? Math.round((new Date(d.toLocaleString('en-US', o)) - new Date(d.toLocaleString('en-US'))) / 36e5 * 10) / 10 : 0;
+      r.info.textContent = d.toLocaleDateString('de-DE', { ...o, weekday: 'long' }) + (r.z ? `, ${diff === 0 ? 'gleiche Zeit' : `${diff > 0 ? '+' : '−'}${String(Math.abs(diff)).replace('.', ',')} Std.`}` : ''); }); }, 1000);
+    return list;
+  };
+  const watch = () => {
+    const t = h('div', { class: 'clock' }), laps = h('div', { class: 'list laps' }), a = h('button', { class: 'btn' }), b = h('button', { class: 'btn main' });
+    const total = w => w.acc + (w.start ? Date.now() - w.start : 0);
+    const draw = () => { const w = clockItem(s).sw; a.textContent = w.start ? 'Runde' : 'Zurücksetzen'; b.textContent = w.start ? 'Stopp' : 'Start'; a.disabled = !w.start && !w.acc; laps.hidden = !w.laps.length;
+      laps.replaceChildren(...w.laps.map((x, i) => h('div', { class: 'line' }, h('div', {}, `Runde ${i + 1}`), dur(x - (w.laps[i - 1] || 0), true))).reverse()); };
+    a.onclick = () => { const w = clockItem(s).sw; save({ sw: w.start ? { ...w, laps: [...w.laps, total(w)] } : { acc: 0, start: 0, laps: [] } }); draw(); };
+    b.onclick = () => { const w = clockItem(s).sw; save({ sw: w.start ? { ...w, acc: total(w), start: 0 } : { ...w, start: Date.now() } }); draw(); };
+    draw(); const box = h('div', {}, t, h('div', { class: 'two', style: 'margin-bottom:18px' }, a, b), laps);
+    live2(box, () => { t.textContent = dur(total(clockItem(s).sw), true); }, 40);
+    return box;
+  };
+  const timer = () => {
+    const tm = clockItem(s).tm;
+    if (tm) {
+      const text = h('span'), t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" stroke="var(--surface-2)"/><circle cx="50" cy="50" r="46" stroke="var(--accent)" pathLength="100" stroke-dasharray="100"/></svg>';
+      const svg = t.content.firstChild, box = h('div', {}, h('div', { class: 'ring' }, svg, text), h('button', { class: 'btn', onclick: () => { save({ tm: null }); refresh(); } }, 'Abbrechen'));
+      live2(box, () => { const left = tm.end - Date.now(); if (left <= 0 || clockItem(s).tm !== tm) return setTimeout(() => box.isConnected && !clockItem(s).tm && refresh(), 300); text.textContent = dur(left + 999); svg.lastChild.setAttribute('stroke-dashoffset', String(100 - left / tm.len * 100)); }, 200);
+      return box;
+    }
+    const show = h('div', { class: 'clock' }, dur(len * 1000)), step = d => { len = Math.min(86340, Math.max(5, len + d)); show.textContent = dur(len * 1000); };
+    return h('div', {}, show, h('div', { class: 'chips', style: 'justify-content:center;margin-bottom:12px' }, [['−1 Min', -60], ['−10 s', -10], ['+10 s', 10], ['+1 Min', 60]].map(([n, d]) => h('button', { onclick: () => step(d) }, n))),
+      h('div', { class: 'chips', style: 'justify-content:center;margin-bottom:22px' }, [1, 3, 5, 10, 15, 30, 60].map(m => h('button', { onclick: () => step(m * 60 - len) }, `${m} Min`))),
+      h('button', { class: 'btn main', onclick: () => { readySound(); save({ tm: { end: Date.now() + len * 1000, len: len * 1000 } }); refresh(); } }, 'Starten'), h('p', { class: 'fine' }, 'Der Timer klingelt nur, solange diese App offen ist. Nach dem Sperren läuft die Zeit weiter, du siehst das Ergebnis beim nächsten Öffnen.'));
+  };
+  const live2 = (el, fn, ms) => { fn(); const t = setInterval(() => S === s && el.isConnected ? fn() : clearInterval(t), ms); };
+  function refresh() {
+    body.replaceChildren(h('div', { class: 'seg' }, ['Weltuhr', 'Stoppuhr', 'Timer'].map((n, i) => h('button', { 'aria-pressed': String(i === tab), onclick: () => { tab = i; refresh(); } }, n))));
+    // erst einhängen, dann starten: die Anzeige läuft nur, solange sie sichtbar ist
+    body.append([world, watch, timer][tab]());
+  }
+  const el = solid(page('Uhr'), body);
+  refresh();
+  return { refresh, el };
+}
+
+/* =====================  Sprachmemos  ===================== */
+function memosView(s) {
+  const list = h('div', { class: 'scroll' }), label = h('span', {}, 'Tippen zum Aufnehmen'), box = h('div', { class: 'rec' }, label, h('button', { 'aria-label': 'Aufnehmen oder stoppen', onclick: () => rec ? finish() : begin() }, h('i')));
+  let rec = null, gone = false, open = null, busy = false;
+  async function begin() {
+    if (busy) return; busy = true;
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { busy = false; if (S === s) notice('Aufnahme nicht möglich', 'Bitte erlaube das Mikrofon. Falls du es abgelehnt hast: Einstellungen auf dem iPhone, dann Safari, dann Mikrofon.'); return; }
+    busy = false;
+    if (S !== s || gone) return stream.getTracks().forEach(t => t.stop());
+    close();
+    const type = ['audio/mp4', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t)), r = new MediaRecorder(stream, type ? { mimeType: type } : {});
+    rec = { r, stream, chunks: [], start: Date.now(), wake: null };
+    const mine = rec; r.ondataavailable = e => { if (e.data.size) mine.chunks.push(e.data); };
+    r.start(1000); box.classList.add('on');
+    stream.getTracks()[0].onended = () => { if (rec === mine) finish(); };
+    const t = setInterval(() => rec === mine ? label.textContent = clock((Date.now() - mine.start) / 1000) : clearInterval(t), 250);
+  }
+  // Wird auch beim Sperren aufgerufen: Die Aufnahme endet dann und wird noch gespeichert.
+  function finish() {
+    const m = rec; if (!m) return; rec = null;
+    box.classList.remove('on'); label.textContent = 'Wird gespeichert …';
+    const over = new Promise(res => { m.r.onstop = res; setTimeout(res, 3000); }), dur = (Date.now() - m.start) / 1000;
+    try { m.r.stop(); } catch {}
+    const no = all(s, 'memo').length + 1;
+    enqueue(async () => {
+      await over; m.stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(m.chunks, { type: (m.r.mimeType || 'audio/mp4').split(';')[0] });
+      if (!blob.size) throw new Error('Leere Aufnahme');
+      const light = { id: uid(), t: 'memo', name: `Aufnahme ${no}`, at: Date.now(), up: Date.now(), dur, mime: blob.type, size: blob.size, n: Math.ceil(blob.size / PART) };
+      await saveParts(s, light, blob, () => {});
+      landed(s, light); label.textContent = 'Tippen zum Aufnehmen'; if (S === s) refresh();
+    }).catch(e => { console.warn(e); label.textContent = 'Tippen zum Aufnehmen'; if (S === s) notice('Nicht gespeichert', isFull(e) ? 'Der Speicher ist voll.' : 'Die Aufnahme konnte nicht gespeichert werden.'); });
+  }
+  function close() { if (open) { silence(open.a); if (open.url) { URL.revokeObjectURL(open.url); s.urls.delete(open.url); } open = null; } }
+  async function play(m) {
+    const same = open && open.id === m.id; close();
+    if (same) return refresh();
+    const a = h('audio', { controls: true, preload: 'auto' }); a.load();      // beim Tippen vorbereiten, sonst verbietet Safari den Ton
+    const o = open = { id: m.id, a, url: null }; refresh();
+    const b = await openVideo(s, m, () => open === o).catch(() => null);
+    if (S !== s || open !== o) return;
+    if (!b) { close(); refresh(); return toast('Aufnahme konnte nicht geladen werden'); }
+    o.url = URL.createObjectURL(b); s.urls.add(o.url); a.src = o.url; a.play().catch(() => {});
+  }
+  const more = m => formSheet({ title: 'Aufnahme', item: m, fields: [{ k: 'name', label: 'Name', need: true }], save: v => { saveItem(s, m, {}, v); refresh(); }, remove: () => { close(); drop(s, m.id, ...bigIds(m)).catch(() => {}); refresh(); } });
+  function refresh() {
+    const ms = all(s, 'memo').sort((a, b) => b.at - a.at);
+    list.replaceChildren(ms.length ? h('div', { class: 'list' }, ms.flatMap(m => [h('div', { class: 'line' }, h('button', { class: 'txt', style: 'color:inherit;font-weight:400;padding:0', onclick: () => play(m) }, h('b', {}, m.name), h('small', {}, `${when(m.at)}, ${clock(m.dur)}`)), h('button', { class: 'x', 'aria-label': `${m.name} bearbeiten`, onclick: () => more(m) }, ic('more'))),
+      open && open.id === m.id && h('div', { style: 'padding:0 10px 12px' }, open.a)].filter(Boolean))) : blank('Noch keine Aufnahmen'));
+  }
+  refresh();
+  const el = solid(page('Sprachmemos'), list, box);
+  return { refresh, el, stop() { finish(); close(); }, leave() { gone = true; finish(); close(); } };
+}
+
+/* =====================  Dateien  ===================== */
+async function addFiles(s, files) {
+  let ok = 0; const bad = [];
+  for (const [i, f] of files.entries()) {
+    if (S !== s) return park({ slot: s.slot, kind: 'file', files: files.slice(i) });
+    if (f.size > MAX_VIDEO) { bad.push(`${f.name}: größer als 500 MB`); continue; }
+    const room = await freeSpace(), light = { id: uid(), t: 'file', name: f.name || 'Datei', at: Date.now(), up: Date.now(), size: f.size, mime: f.type || 'application/octet-stream', n: Math.ceil(f.size / PART) };
+    try {
+      if (room !== null && room < f.size * 1.05) throw new DOMException('Zu wenig Platz', 'QuotaExceededError');
+      await storeVideo(s, light, f, p => { if (S === s) toast(`${f.name.slice(0, 24)} wird gesichert … ${Math.round(p)} %`, true); }); ok++;
+      landed(s, light);
+    } catch (e) { console.warn(e); bad.push(`${f.name}: ${isFull(e) ? 'Speicher ist voll' : 'nicht lesbar'}`); }
+    if (S === s) stack.at(-1).refresh?.();
+  }
+  if (S !== s) return;
+  bad.length ? notice(ok ? 'Nicht alles wurde gespeichert' : 'Nichts gespeichert', ...bad, 'Lösche die Originale davon nicht.') : toast(ok === 1 ? 'Datei gespeichert' : `${ok} Dateien gespeichert`);
+}
+function filesView(s) {
+  const body = h('div', { class: 'scroll' });
+  function openFile(f) {
+    const peek = h('div', { class: 'peek' }), go = h('button', { class: 'btn main', disabled: true }, 'Wird geöffnet …');
+    let url = null;
+    const sh = sheet(f.name, h('p', {}, `${sizeText(f.size)}, ${when(f.at)}`), peek, go,
+      h('button', { class: 'btn', onclick: () => { sh.close(); formSheet({ title: 'Datei umbenennen', item: f, fields: [{ k: 'name', label: 'Name', need: true }], save: v => { saveItem(s, f, {}, v); refresh(); } }); } }, 'Umbenennen'),
+      h('button', { class: 'btn red', onclick: () => { sh.close(); ask('Datei löschen?', 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => { drop(s, f.id, ...bigIds(f)).catch(() => {}); refresh(); }); } }, 'Löschen'),
+      h('button', { class: 'btn', onclick: () => sh.close() }, 'Schließen'));
+    openVideo(s, f, () => go.isConnected).then(async b => {
+      if (!b || S !== s || !go.isConnected) return;
+      go.disabled = false; go.replaceChildren(ic('share'), 'Öffnen oder sichern'); go.onclick = () => handOut(b, f.name);
+      if (/^image\/(jpeg|png|gif|webp|heic|heif|avif)$/.test(f.mime)) { url = URL.createObjectURL(b); s.urls.add(url); peek.append(h('img', { src: url, alt: f.name })); }
+      else if (/^text\/|json$/.test(f.mime) && f.size < 1e6) peek.append(h('pre', {}, (await b.text()).slice(0, 20000)));
+    }).catch(e => { console.warn(e); go.textContent = 'Datei konnte nicht geladen werden'; });
+  }
+  function refresh() {
+    const fs = all(s, 'file').sort((a, b) => b.at - a.at);
+    body.replaceChildren(fs.length ? h('div', { class: 'list' }, fs.map(f => h('button', { class: 'line', onclick: () => openFile(s.items.get(f.id) || f) }, h('span', { class: 'ext' }, (/\.([a-z0-9]{1,4})$/i.exec(f.name) || [0, '?'])[1]), h('div', {}, h('b', {}, f.name), h('small', {}, `${sizeText(f.size)}, ${when(f.at)}`))))) : blank('Noch keine Dateien', 'Datei hinzufügen', () => pick(s, 'file')));
+  }
+  refresh();
+  return { refresh, el: solid(page('Dateien', iconBtn('plus', 'Datei hinzufügen', () => pick(s, 'file'), 'fill')), body) };
+}
+
+/* =====================  Kompass  ===================== */
+function compassView() {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true"><g>${Array.from({ length: 72 }, (_, i) => `<rect x="99.300" y="8" width="1.400" height="${i % 6 ? 7 : 13}" fill="currentColor" opacity="${i % 6 ? .4 : 1}" transform="rotate(${i * 5} 100 100)"/>`).join('')}${['N', 'O', 'S', 'W'].map((c, i) => `<text x="100" y="42" text-anchor="middle" font-size="20" font-weight="700" fill="${i ? 'currentColor' : '#e5322b'}" transform="rotate(${i * 90} 100 100)">${c}</text>`).join('')}</g><path d="M100 0l6 12h-12z" fill="#e5322b"/></svg>`;
+  const svg = t.content.firstChild, text = h('div', { class: 'title2', role: 'status' }, '–'), info = h('p', { class: 'empty', style: 'text-align:center' }), dot = h('i'), level = h('div', { class: 'level' }, dot), tilt = h('p', { class: 'empty', style: 'text-align:center' }, 'Wasserwaage');
+  let on = false, seen = false, turn = 0;
+  function read(e) {
+    if (e.beta === null && e.gamma === null) return;
+    seen = true;
+    const head = typeof e.webkitCompassHeading === 'number' ? e.webkitCompassHeading : e.absolute && e.alpha !== null ? 360 - e.alpha : null;
+    if (head !== null && head >= 0) {
+      turn += ((-head - turn) % 360 + 540) % 360 - 180; svg.firstChild.setAttribute('transform', `rotate(${turn} 100 100)`);
+      text.textContent = `${Math.round(head) % 360}° ${['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][Math.round(head / 45) % 8]}`;
+    }
+    const b = Math.max(-45, Math.min(45, e.beta || 0)), g = Math.max(-45, Math.min(45, e.gamma || 0));
+    dot.style.transform = `translate(${g * 1.15}px,${b * 1.15}px)`; const max = Math.max(Math.abs(b), Math.abs(g));
+    level.classList.toggle('ok', max < 1); tilt.textContent = max < 1 ? 'Liegt gerade' : `Neigung ${Math.round(max)}°`;
+  }
+  async function begin() {
+    try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') { info.textContent = 'Ohne deine Erlaubnis geht der Kompass nicht.'; return; } } catch (e) { console.warn(e); }
+    if (on || !go.isConnected) return; on = true; go.hidden = true; addEventListener('deviceorientation', read);
+    setTimeout(() => { if (on && !seen) info.textContent = 'Dieses Gerät liefert keine Bewegungsdaten.'; }, 2500);
+  }
+  const go = h('button', { class: 'btn main', onclick: begin }, 'Starten'), end = () => { on = false; removeEventListener('deviceorientation', read); };
+  return { el: solid(page('Kompass'), h('div', { class: 'scroll' }, h('div', { class: 'compass' }, svg), text, info, go, level, tilt)), stop: end, leave: end };
+}
+
+/* =====================  Suche  ===================== */
+function searchView(s) {
+  const q = h('input', { class: 'search', type: 'search', placeholder: 'Suchen', 'aria-label': 'Alles durchsuchen', autocomplete: 'off', autocapitalize: 'off', oninput: () => refresh() }), out = h('div');
+  function refresh() {
+    const t = q.value.trim().toLowerCase(), has = (...x) => x.some(v => (v || '').toLowerCase().includes(t));
+    const apps = APPS.filter(a => has(a.name)), line = (icon, a, b, fn) => h('button', { class: 'act', onclick: fn }, h('i', { style: 'background:var(--accent)' }, ic(icon)), h('span', {}, a, b && h('small', {}, b)));
+    const first = x => x.trim().split('\n')[0].slice(0, 80);
+    const rows = !t ? [] : [
+      ...all(s, 'note').filter(n => has(n.text)).map(n => line('note', first(n.text), 'Notiz', () => push(noteView(s, n)))),
+      ...all(s, 'diary').filter(n => has(n.text)).map(n => line('book', first(n.text), 'Tagebuch', () => push(noteView(s, n, DIARY)))),
+      ...contacts(s).filter(c => has(c.name, c.phone, c.mail)).map(c => line('person', c.name, 'Kontakt', () => push(contactView(s, c.id)))),
+      ...all(s, 'event').filter(e => has(e.title, e.note)).map(e => line('cal', e.title, longDay(e.date), () => push(calendarView(s, e.date)))),
+      ...all(s, 'todo').filter(e => has(e.text)).map(e => line('todo', e.text, e.done ? 'Erledigt' : 'Erinnerung', () => push(todoView(s)))),
+      ...folders(s).filter(f => has(f.name)).map(f => line('folder', f.name, countText(photosIn(s, f.id)), () => push(photosView(s, f.id)))),
+      ...all(s, 'file').filter(f => has(f.name)).map(f => line('file', f.name, 'Datei', () => push(filesView(s)))),
+      ...all(s, 'memo').filter(f => has(f.name)).map(f => line('mic', f.name, 'Sprachmemo', () => push(memosView(s)))),
+      ...links(s).filter(l => has(l.name, l.url)).map(l => line('link', l.name, 'Link', () => push(linksView(s))))].slice(0, 40);
+    out.replaceChildren(...[apps.length > 0 && h('div', { class: 'apps', style: 'max-width:440px' }, apps.map(a => appIcon(s, a))), rows.length > 0 && h('h2', { class: 'sub' }, 'Inhalte'), rows.length > 0 && h('div', { class: 'list' }, rows), t && !apps.length && !rows.length && h('p', { class: 'empty' }, 'Nichts gefunden')].filter(Boolean));
+  }
+  refresh(); setTimeout(() => q.isConnected && q.focus({ preventScroll: true }), 60);
+  return { refresh, el: solid(page('Suche'), h('div', { class: 'scroll' }, q, out)) };
+}
+
+/* =====================  Home-Bildschirm  ===================== */
+const APPS = [
+  { id: 'cal', name: 'Kalender', icon: 'cal', view: s => calendarView(s) }, { id: 'clock', name: 'Uhr', icon: 'clock', view: clockView }, { id: 'todo', name: 'Erinnerungen', icon: 'todo', view: todoView },
+  { id: 'notes', name: 'Notizen', icon: 'note', view: s => notesView(s) }, { id: 'people', name: 'Kontakte', icon: 'person', view: contactsView }, { id: 'calc', name: 'Rechner', icon: 'calc', view: calcView },
+  { id: 'files', name: 'Dateien', icon: 'file', view: filesView }, { id: 'memos', name: 'Sprachmemos', icon: 'mic', view: memosView }, { id: 'diary', name: 'Tagebuch', icon: 'book', view: s => notesView(s, DIARY) },
+  { id: 'compass', name: 'Kompass', icon: 'compass', view: compassView }, { id: 'set', name: 'Einstellungen', icon: 'gear', view: settingsView },
+  { id: 'phone', name: 'Telefon', icon: 'phone', view: phoneView }, { id: 'camera', name: 'Kamera', icon: 'camera', run: s => pick(s, 'camera') }, { id: 'photos', name: 'Fotos', icon: 'pics', view: s => photosView(s, null) }, { id: 'links', name: 'Links', icon: 'link', view: linksView }];
+const IN_DOCK = 4;
+function appOrder(s) {
+  const known = APPS.map(a => a.id), o = [...new Set(look(s).order || [])].filter(id => known.includes(id));
+  if (!o.length) return known;
+  o.splice(o.length - Math.min(IN_DOCK, o.length), 0, ...known.filter(id => !o.includes(id)));      // neue Apps kommen vor das Dock
+  return o;
+}
+function appIcon(s, a, props = {}) {
+  const n = APPS.indexOf(a), i = h('i', { style: `background:linear-gradient(155deg,var(--i${n}a),var(--i${n}b))` }), due = a.id === 'todo' ? dueCount(s) : 0, d = new Date();
+  i.append(a.id === 'cal' ? h('div', { class: 'day' }, h('small', {}, d.toLocaleDateString('de-DE', { weekday: 'short' })), h('b', {}, d.getDate())) : a.id === 'clock' ? hands(d) : ic(a.icon));
+  if (a.id === 'clock') i.firstChild.style.cssText = 'width:82%;height:82%;stroke:none;--sec:#fff';
+  return h('button', { class: 'app', 'data-app': a.id, onclick: () => a.run ? a.run(s) : push(a.view(s), true, i), ...props }, i, h('span', {}, a.name), due > 0 && h('span', { class: 'badge-n', 'aria-label': `${due} fällig` }, due));
+}
+function homeView(s) {
+  const face = h('button', { class: 'widget face', 'aria-label': 'Uhr öffnen', onclick: () => push(clockView(s), true, face) }), date = h('button', { class: 'widget', 'aria-label': 'Kalender öffnen', onclick: () => push(calendarView(s), true, date) });
+  const grid = h('div', { class: 'apps' }), dock = h('div', { class: 'dock' });
+  const el = h('div', { class: 'page home' }, h('div', { class: 'widgets' }, face, date), grid, h('div', { class: 'gap' }),
+    h('div', { class: 'quick' }, h('button', { class: 'ib pill', onclick: () => push(searchView(s)) }, ic('search'), 'Suchen'), iconBtn('lock', 'Sperren', lock)), dock);
+  let day = '', moved = 0;
+  const tick = () => {
+    const d = new Date(); face.replaceChildren(hands(d));
+    if (day !== iso(d)) { day = iso(d); date.replaceChildren(h('small', {}, d.toLocaleDateString('de-DE', { weekday: 'long' })), h('b', {}, d.getDate()), h('span', {}, d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }))); }
+  };
+  tick(); const timer = setInterval(() => S === s ? tick() : clearInterval(timer), 1000);
+  function refresh() {
+    if (drag) return;
+    const icons = appOrder(s).map(id => { const b = appIcon(s, APPS.find(a => a.id === id)); holdToDrag(b, (x, y, p) => lift(b, x, y, p)); return b; });
+    grid.replaceChildren(...icons.slice(0, -IN_DOCK)); dock.replaceChildren(...icons.slice(-IN_DOCK));
+  }
+  // Gedrückt halten und auf ein anderes Icon ziehen ordnet um. Zwischen Raster und Dock tauschen beide den Platz.
+  function lift(b, x, y, pointer) {
+    const ghost = h('div', { class: 'ghost icon app' }, b.querySelector('i').cloneNode(true)); let hot = null;
+    $('over').append(ghost); b.classList.add('lifted');
+    const place = () => { ghost.style.transform = `translate(${x}px,${y}px)`; };
+    const move = e => {
+      if (e.pointerId !== pointer) return;
+      x = e.clientX; y = e.clientY; place();
+      const t = document.elementFromPoint(x, y), n = t && t.closest('.home .app'), next = n === b ? null : n;
+      if (next !== hot) { if (hot) hot.classList.remove('hot'); hot = next; if (hot) hot.classList.add('hot'); }
+    };
+    const end = e => {
+      if ((e && e.pointerId !== pointer) || !drag) return;
+      drag = null; moved = Date.now(); removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      ghost.remove(); b.classList.remove('lifted'); if (hot) hot.classList.remove('hot');
+      if (!hot || !e || e.type !== 'pointerup' || S !== s) return;
+      const o = appOrder(s), i = o.indexOf(b.dataset.app), j = o.indexOf(hot.dataset.app), edge = o.length - IN_DOCK;
+      if (i < edge === j < edge) o.splice(j, 0, o.splice(i, 1)[0]); else [o[i], o[j]] = [o[j], o[i]];
+      put(s, { ...look(s), order: o }).catch(() => {}); refresh();
+    };
+    drag = { end }; addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); place();
+    anim(ghost.firstChild, [{ transform: 'scale(.8)' }, { transform: 'scale(1)' }], 240);
+  }
+  el.addEventListener('click', e => { if (Date.now() - moved < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+  refresh();
+  return { el, refresh, stop() { if (drag) drag.end(); } };
+}
+/* Vom linken Rand nach rechts wischen geht zurück */
+{
+  let g = null;
+  $('stage').addEventListener('touchstart', e => {
+    const v = stack.at(-1), c = e.touches[0];
+    g = e.touches.length === 1 && c.clientX < 24 && stack.length > 1 && v.el.classList.contains('solid') && !v.el.querySelector('.pad') ? { v, x: c.clientX, y: c.clientY, on: false } : null;
+  }, { passive: true });
+  $('stage').addEventListener('touchmove', e => {
+    if (!g || drag) return;
+    const c = e.touches[0], dx = Math.max(0, c.clientX - g.x);
+    if (!g.on) { if (Math.abs(c.clientY - g.y) > 14) { g = null; return; } if (dx < 10) return; g.on = true; }
+    if (e.cancelable) e.preventDefault();
+    g.dx = dx; g.v.el.style.translate = `${dx}px 0`;
+  }, { passive: false });
+  const done = () => { if (!g) return; const { v, on, dx } = g; g = null; if (!on) return; if (dx > innerWidth * .3 && stack.at(-1) === v) { v.from = null; pop(); } else { v.el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], 200); v.el.style.translate = ''; } };
+  $('stage').addEventListener('touchend', done); $('stage').addEventListener('touchcancel', done);
 }
 
 /* =====================  Links  ===================== */
@@ -945,29 +1577,31 @@ function when(ts) {
   return d.toDateString() === n.toDateString() ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
     : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
-function noteRow(s, n) {
+const NOTE = { t: 'note', title: 'Notizen', add: 'Neue Notiz', none: 'Noch keine Notizen', write: 'Notiz schreiben', one: 'Notiz', hint: 'Schreib etwas …', list: notes, day: n => when(n.up) };
+const DIARY = { t: 'diary', title: 'Tagebuch', add: 'Neuer Eintrag', none: 'Noch keine Einträge', write: 'Eintrag schreiben', one: 'Eintrag', hint: 'Was hast du heute erlebt?', list: s => all(s, 'diary').sort((a, b) => b.at - a.at), day: n => longDay(iso(new Date(n.at))) };
+function noteRow(s, n, k = NOTE) {
   const [first, ...rest] = n.text.trim().split('\n').map(x => x.trim()).filter(Boolean);
-  return h('button', { class: 'row', onclick: () => push(noteView(s, n)) }, h('b', {}, first || 'Ohne Text'),
-    h('span', {}, when(n.up) + (rest.length ? '  ' + rest.join(' ').slice(0, 120) : '')));
+  return h('button', { class: 'row', onclick: () => push(noteView(s, n, k)) }, h('b', {}, first || 'Ohne Text'),
+    h('span', {}, k.day(n) + (rest.length ? '  ' + rest.join(' ').slice(0, 120) : '')));
 }
-function notesView(s) {
-  const q = h('input', { class: 'search', type: 'search', placeholder: 'Notizen durchsuchen', 'aria-label': 'Notizen durchsuchen', autocomplete: 'off', oninput: () => fill() });
+function notesView(s, k = NOTE) {
+  const q = h('input', { class: 'search', type: 'search', placeholder: k.title + ' durchsuchen', 'aria-label': k.title + ' durchsuchen', autocomplete: 'off', oninput: () => fill() });
   const out = h('div');
   function fill() {
-    const ns = notes(s), t = q.value.trim().toLowerCase();
+    const ns = k.list(s), t = q.value.trim().toLowerCase();
     q.hidden = !ns.length;
     const hit = ns.filter(n => n.text.toLowerCase().includes(t));
     out.replaceChildren(!ns.length
-      ? h('div', { class: 'blank' }, h('p', {}, 'Noch keine Notizen'), h('button', { class: 'btn main', onclick: () => push(noteView(s)) }, ic('plus'), 'Notiz schreiben'))
-      : hit.length ? h('div', { class: 'list' }, hit.map(n => noteRow(s, n))) : h('p', { class: 'empty' }, 'Nichts gefunden'));
+      ? h('div', { class: 'blank' }, h('p', {}, k.none), h('button', { class: 'btn main', onclick: () => push(noteView(s, null, k)) }, ic('plus'), k.write))
+      : hit.length ? h('div', { class: 'list' }, hit.map(n => noteRow(s, n, k))) : h('p', { class: 'empty' }, 'Nichts gefunden'));
   }
   fill();
-  return { refresh: fill, el: h('div', { class: 'page solid' }, page('Notizen', iconBtn('plus', 'Neue Notiz', () => push(noteView(s)), 'fill')), h('div', { class: 'scroll' }, q, out)) };
+  return { refresh: fill, el: h('div', { class: 'page solid' }, page(k.title, iconBtn('plus', k.add, () => push(noteView(s, null, k)), 'fill')), h('div', { class: 'scroll' }, q, out)) };
 }
-function noteView(s, note) {
+function noteView(s, note, k = NOTE) {
   const fresh = !note;
-  note = note ? { ...note } : { id: uid(), t: 'note', text: '', up: 0 };
-  const ta = h('textarea', { class: 'editor', placeholder: 'Schreib etwas …', 'aria-label': 'Notiz', oninput: () => { dirty = true; clearTimeout(timer); timer = setTimeout(save, 300); } });
+  note = note ? { ...note } : { id: uid(), t: k.t, at: Date.now(), text: '', up: 0 };
+  const ta = h('textarea', { class: 'editor', placeholder: k.hint, 'aria-label': k.one, oninput: () => { dirty = true; clearTimeout(timer); timer = setTimeout(save, 300); } });
   ta.value = note.text;
   let dirty = false, timer = 0, gone = false;
   function save() {
@@ -978,9 +1612,9 @@ function noteView(s, note) {
     (note.text.trim() ? put(s, note) : drop(s, note.id)).catch(() => { dirty = true; });
   }
   s.flush = save;
-  const remove = () => ask('Notiz löschen?', 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => { gone = true; clearTimeout(timer); drop(s, note.id).catch(() => {}); pop(); });
+  const remove = () => ask(k.one + ' löschen?', 'Das lässt sich nicht rückgängig machen.', 'Löschen', () => { gone = true; clearTimeout(timer); drop(s, note.id).catch(() => {}); pop(); });
   if (fresh) setTimeout(() => ta.isConnected && ta.focus({ preventScroll: true }), calm.matches ? 0 : 60);
-  return { el: h('div', { class: 'page solid' }, page('', iconBtn('trash', 'Notiz löschen', remove)), ta), leave() { save(); s.flush = null; ta.blur(); } };
+  return { el: h('div', { class: 'page solid' }, page(k === DIARY ? longDay(iso(new Date(note.at))) : '', iconBtn('trash', k.one + ' löschen', remove)), ta), leave() { save(); s.flush = null; ta.blur(); } };
 }
 
 /* =====================  Videos  =====================
@@ -988,7 +1622,7 @@ function noteView(s, note) {
    So ist nie das ganze Video auf einmal zu ver- oder entschlüsseln. */
 const PART = 4 * 1024 * 1024, MAX_VIDEO = 500e6;
 const partId = (id, i) => `${id}v${String(i).padStart(4, '0')}`;
-const bigIds = p => p.v ? Array.from({ length: p.n }, (_, i) => partId(p.id, i)) : [p.id + 'f'];
+const bigIds = p => p.n !== undefined ? Array.from({ length: p.n }, (_, i) => partId(p.id, i)) : [p.id + 'f'];
 const isVideo = f => /^video\//.test(f.type) || (!f.type && /\.(mov|mp4|m4v|webm)$/i.test(f.name || ''));
 const clock = sec => { sec = Math.max(0, Math.round(sec || 0)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
 function silence(v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} }
@@ -1039,8 +1673,8 @@ async function openVideo(s, p, alive = () => true) {
 }
 /* Schreibt Stück für Stück, liest alles zurück, vergleicht es mit dem Original und öffnet das Ergebnis.
    Der sichtbare Eintrag kommt zuletzt: Ein halbes Video taucht so nie auf. */
-function storeVideo(s, light, file, progress) {
-  return enqueue(async () => {
+const storeVideo = (s, light, file, progress) => enqueue(() => saveParts(s, light, file, progress));
+async function saveParts(s, light, file, progress) {
     const ids = bigIds(light), piece = async i => new Uint8Array(await file.slice(i * PART, (i + 1) * PART).arrayBuffer());
     try {
       for (let i = 0; i < ids.length; i++) {
@@ -1054,15 +1688,15 @@ function storeVideo(s, light, file, progress) {
         if (!sameBytes(b, await piece(i))) throw new Error('Kopie stimmt nicht überein');
         copy.push(new Blob([b])); progress(60 + (i + 1) / ids.length * 38);
       }
-      await inspect(new Blob(copy, { type: light.mime }));
+      if (light.v) await inspect(new Blob(copy, { type: light.mime }));
       const rec = await seal(s.key, s.slot, light);
       await tx('readwrite', st => { st.put(rec); });
-      if (!sameBytes((await fetchItem(s, light.id)).bytes, light.bytes)) throw new Error('Kopie stimmt nicht überein');
+      const back = await fetchItem(s, light.id);
+      if (light.bytes && !sameBytes(back.bytes, light.bytes)) throw new Error('Kopie stimmt nicht überein');
     } catch (e) {
       await tx('readwrite', st => { [light.id, ...ids].forEach(id => st.delete([s.slot, id])); }).catch(() => {});
       throw e;
     }
-  });
 }
 // Entfernt Stücke von Videos, deren Speichern unterbrochen wurde (App beendet). Sichtbare Videos sind nie betroffen.
 function sweepParts(s) {
@@ -1076,13 +1710,13 @@ function sweepParts(s) {
 /* =====================  Fotos  ===================== */
 function pick(s, kind, folder) {
   picking = { slot: s.slot, kind, folder };
-  const inp = kind === 'backup' ? $('pickFile') : $('pickImg');
-  inp.multiple = kind === 'photo';
-  if (kind !== 'backup') inp.accept = kind === 'photo' ? 'image/*,video/*' : 'image/*';
+  const inp = $(kind === 'camera' ? 'pickCam' : ['backup', 'file'].includes(kind) ? 'pickFile' : 'pickImg');
+  inp.multiple = kind === 'photo' || kind === 'file';
+  if (inp.id === 'pickImg') inp.accept = kind === 'photo' ? 'image/*,video/*' : 'image/*';
   inp.value = '';
   inp.click();
 }
-for (const id of ['pickImg', 'pickFile']) $(id).addEventListener('change', e => {
+for (const id of ['pickImg', 'pickFile', 'pickCam']) $(id).addEventListener('change', e => {
   const files = [...e.target.files];
   const p = picking; picking = null;
   if (!p || !files.length) return;
@@ -1092,8 +1726,9 @@ for (const id of ['pickImg', 'pickFile']) $(id).addEventListener('change', e => 
 // Wurde während der Auswahl gesperrt, geht es nach dem Entsperren weiter.
 function park(job) { if (S && S.slot === job.slot) receive(job); else waiting.push(job); }
 function receive(job) {
-  if (job.kind === 'photo') addPhotos(S, job.files, job.tally, job.folder);
+  if (job.kind === 'photo' || job.kind === 'camera') addPhotos(S, job.files, job.tally, job.folder);
   else if (job.kind === 'wall') setWallPhoto(S, job.files[0]);
+  else if (job.kind === 'file') addFiles(S, job.files);
   else importSheet(S, job.files[0]);
 }
 async function loadImage(file) {
@@ -1661,8 +2296,8 @@ function settingsView(s) {
       h('p', { class: 'fine' }, 'Alles wird verschlüsselt auf diesem Gerät gespeichert und nirgendwohin gesendet. Ein vergessener Code lässt sich nicht zurücksetzen.'), state);
     body.scrollTop = pos;
   }
-  const wipe = () => ask('Alle Inhalte löschen?', 'Notizen, Fotos, Videos, Ordner und Links werden endgültig gelöscht. Code und Aussehen bleiben.', 'Alles löschen', async () => {
-    const ids = [...s.items.values()].filter(i => !['set', 'wall'].includes(i.t)).flatMap(i => i.t === 'photo' ? [i.id, ...bigIds(i)] : [i.id]);
+  const wipe = () => ask('Alle Inhalte löschen?', 'Alle Inhalte in allen Apps werden endgültig gelöscht. Code und Aussehen bleiben.', 'Alles löschen', async () => {
+    const ids = [...s.items.values()].filter(i => !['set', 'wall'].includes(i.t)).flatMap(i => ['photo', 'memo', 'file'].includes(i.t) ? [i.id, ...bigIds(i)] : [i.id]);
     try { await drop(s, ...ids); toast('Inhalte gelöscht'); } catch {}
   });
   refresh();
@@ -1701,6 +2336,8 @@ function changeCodeView(s) {
    Der erste Eintrag nennt die Anzahl, die Position ist mitgesichert: Kürzen oder Vertauschen fällt auf. */
 const MAGIC = 'ABLAGE1\n';
 const u32 = n => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n); return b; };
+const TYPES = ['note', 'photo', 'folder', 'full', 'part', 'link', 'set', 'wall', 'clock', 'event', 'todo', 'contact', 'diary', 'memo', 'file'];
+const MORE = ['event', 'todo', 'contact', 'diary', 'memo', 'file'];
 async function makeBackup(s, pass, progress) {
   await queue;
   const keys = [];
@@ -1712,14 +2349,14 @@ async function makeBackup(s, pass, progress) {
     const r = await tx('readonly', st => st.get(keys[i]));
     let plain;
     try { plain = await dec(s.key, r, r.s + ':' + r.id); } catch (e) { if (S !== s) return null; sum.broken++; continue; }
-    const it = unpack(plain); sum[it.t]++; have.add(it.id);
-    if (it.t === 'photo') media.push({ id: it.id, v: it.v, n: it.n });
+    const it = unpack(plain); sum[it.t] = (sum[it.t] || 0) + 1; have.add(it.id);
+    if (['photo', 'memo', 'file'].includes(it.t)) media.push({ id: it.id, t: it.t, v: it.v, n: it.n });
     parts.push(await box(plain, parts.length + 1));
     if (i % 5 === 0) progress(Math.round(i / keys.length * 100));
   }
   const head = await box(te.encode(JSON.stringify({ v: 1, n: parts.length })), 0);
   const whole = media.filter(p => bigIds(p).every(id => have.has(id)));
-  sum.videos = whole.filter(p => p.v).length; sum.photos = whole.length - sum.videos; sum.missing = Math.max(sum.broken, media.length - whole.length);
+  sum.videos = whole.filter(p => p.v).length; sum.photos = whole.filter(p => p.t === 'photo').length - sum.videos; sum.more = MORE.reduce((a, k) => a + (sum[k] || 0), 0); sum.missing = Math.max(sum.broken, media.length - whole.length);
   return { sum, blob: new Blob([te.encode(MAGIC), u32(ITER), salt, head, ...parts], { type: 'application/octet-stream' }) };
 }
 /* Prüft jeden Eintrag, hält aber immer nur einen im Arbeitsspeicher */
@@ -1740,7 +2377,7 @@ async function openBackup(s, file, pass, progress) {
   for (let i = 1; i <= n; i++) {
     if (S !== s) return null;
     const r = await raw(pos, i), item = unpack(r.bytes);
-    if (typeof item.id !== 'string' || !['note', 'photo', 'folder', 'full', 'part', 'link', 'set', 'wall'].includes(item.t)) throw new Error('Unbekannter Eintrag');
+    if (typeof item.id !== 'string' || !TYPES.includes(item.t)) throw new Error('Unbekannter Eintrag');
     list.push({ id: item.id, t: item.t, up: item.up || 0, v: !!item.v, at: pos, i });
     pos += 16 + r.len;
     if (i % 5 === 0) progress(Math.round(i / n * 100));
@@ -1755,7 +2392,7 @@ async function applyBackup(s, b, replace, progress) {
     const oldBig = new Set(await idsOf(1)), oldAll = [...oldBig, ...await idsOf(0)], added = [];
     const big = b.list.filter(e => ['full', 'part'].includes(e.t) && (replace || !oldBig.has(e.id)));
     const light = b.list.filter(e => !['full', 'part'].includes(e.t) && (replace ||
-      (!['set', 'wall'].includes(e.t) && !(s.items.has(e.id) && (s.items.get(e.id).up || 0) >= e.up))));
+      (!['set', 'wall', 'clock'].includes(e.t) && !(s.items.has(e.id) && (s.items.get(e.id).up || 0) >= e.up))));
     const alive = () => { if (S !== s) throw new Error('gesperrt'); };
     try {
       for (let i = 0; i < big.length; i++) {
@@ -1802,7 +2439,7 @@ function exportSheet(s) {
         const name = `Ablage-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.backup`;
         // Eigener Schritt, weil iOS das Teilen nur direkt nach einem Tippen erlaubt
         const done = sheet('Backup ist fertig', h('p', {}, `${name}, ${(blob.size / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB. Wähle am besten „In Dateien sichern“.`),
-          h('p', {}, `Enthalten: Notizen ${sum.note}, Fotos ${sum.photos}, Videos ${sum.videos}, Ordner ${sum.folder}, Links ${sum.link}.`),
+          h('p', {}, `Enthalten: Notizen ${sum.note}, Fotos ${sum.photos}, Videos ${sum.videos}, Ordner ${sum.folder}, Links ${sum.link}, Einträge in anderen Apps ${sum.more}.`),
           missing > 0 && h('p', { class: 'err' }, `Beschädigt und nicht enthalten: ${missing}.`),
           h('button', { class: 'btn main', onclick: async () => { if (await handOut(blob, name)) done.close(); } }, ic('share'), 'Datei sichern'),
           h('button', { class: 'btn', onclick: () => done.close() }, 'Schließen'));
@@ -1833,7 +2470,7 @@ function importSheet(s, file) {
           if (S === s) notice('Import hat nicht geklappt', isFull(e) && 'Der Speicher ist voll. Schaffe Platz auf dem iPhone und versuche es noch einmal.', 'Deine bisherigen Inhalte sind unverändert.');
         }
       };
-      const ch = sheet('Wie importieren?', h('p', {}, `Im Backup: Notizen ${n('note')}, Fotos ${n('photo') - vids}, Videos ${vids}, Ordner ${n('folder')}, Links ${n('link')}.`),
+      const ch = sheet('Wie importieren?', h('p', {}, `Im Backup: Notizen ${n('note')}, Fotos ${n('photo') - vids}, Videos ${vids}, Ordner ${n('folder')}, Links ${n('link')}, Einträge in anderen Apps ${MORE.reduce((a, k) => a + n(k), 0)}.`),
         h('button', { class: 'btn main', onclick: run(false) }, 'Zu den Inhalten hinzufügen'),
         h('button', { class: 'btn red', onclick: run(true) }, 'Alle Inhalte ersetzen'),
         h('button', { class: 'btn', onclick: () => ch.close() }, 'Abbrechen'));
